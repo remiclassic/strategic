@@ -81,6 +81,7 @@ export function whatsappHref(number: string | undefined, text: string): string {
 
 export const metaPricingHref = 'https://developers.facebook.com/docs/whatsapp/pricing';
 export const twilioPricingHref = 'https://www.twilio.com/en-us/sms/pricing/ca';
+export const twilioVoicePricingHref = (region: AutoRegion) => `https://www.twilio.com/en-us/voice/pricing/${region}`;
 
 type PlanCopy = { name: string; blurb: string; features: string[] };
 
@@ -122,6 +123,7 @@ export type AutoCopy = {
   oxxoNote?: string;
   checkoutNote: string;
   plans: Record<PlanId, PlanCopy>;
+  phone: { flag: string; title: string; body: string; points: string[]; checkbox: string; note: string }; // checkbox: {monthly} {setup}
   pilotFlag: string;
   pilotTitle: string;
   pilotBody: string;
@@ -160,7 +162,7 @@ const es: AutoCopy = {
   tryIt: 'Pruébelo ahora en el chat',
   tryItNote: 'Es el mismo asistente automático que le configuramos, contestando por nosotros.',
   whatsappText: 'Hola, me interesa la respuesta automática 24/7 por WhatsApp para mi negocio.',
-  channels: ['WhatsApp', 'Instagram DM', 'Español e inglés', 'Google Sheets'],
+  channels: ['WhatsApp', 'Instagram DM', 'Llamadas', 'Español e inglés', 'Google Sheets'],
   facts: [
     ['Respuesta', 'En segundos, 24/7'],
     ['Idiomas', 'Español e inglés'],
@@ -237,6 +239,19 @@ const es: AutoCopy = {
       ],
     },
   },
+  phone: {
+    flag: 'Complemento',
+    title: 'El asistente también contesta el teléfono.',
+    body: 'Sus clientes llaman y les contesta una voz natural, en español o en inglés. Responde con su información aprobada, toma solicitudes de reserva y le pasa a usted lo que necesita una persona. Funciona con cualquier plan.',
+    points: [
+      'Avisa al inicio que es el asistente automático',
+      'Le transfiere la llamada a su celular, o toma un mensaje',
+      'Un resumen de cada llamada en su correo',
+      'Nunca inventa precios ni confirma lo que no puede revisar',
+    ],
+    checkbox: 'Agregar contestador telefónico: + {monthly}/mes, + {setup} de instalación',
+    note: 'Twilio cobra el número y los minutos de llamada. Usted le paga directo.',
+  },
   pilotFlag: 'Lugares de fundador',
   pilotTitle: 'Primeros 3 negocios: Reservas con configuración de MXN 3,500 y el primer mes gratis.',
   pilotBody: 'A cambio, le pedimos comentarios honestos durante el primer mes.',
@@ -246,8 +261,9 @@ const es: AutoCopy = {
   extra: [
     'Usted es dueño de su cuenta de WhatsApp Business y le paga a Meta directamente por los mensajes. Meta da 1,000 mensajes de servicio gratis al mes por número. Si responde menos que eso, Meta no le cobra por esas respuestas.',
     'Si su caso necesita una plataforma de chatbot, usted paga esa suscripción directamente. Se lo decimos antes de empezar.',
+    'Con el contestador telefónico, Twilio cobra el número y los minutos de llamada. Usted le paga directo.',
   ],
-  extraLinks: [['Precios oficiales de Meta para WhatsApp', metaPricingHref]],
+  extraLinks: [['Precios oficiales de Meta para WhatsApp', metaPricingHref], ['Precios de Twilio para llamadas en México', twilioVoicePricingHref('mx')]],
   honestTitle: 'Notas honestas',
   honest: [
     ['Meta verifica su negocio', 'Suele tardar unos días y no depende de nosotros. Le ayudamos con los pasos.'],
@@ -257,6 +273,7 @@ const es: AutoCopy = {
   faqEyebrow: 'Preguntas',
   faqTitle: 'Respuestas claras.',
   faq: [
+    ['¿El asistente puede contestar llamadas?', 'Sí, con el complemento de contestador telefónico. Avisa que es el asistente automático, contesta con su información aprobada, toma solicitudes de reserva, y le transfiere la llamada o toma un mensaje cuando hace falta una persona. Usted recibe un resumen de cada llamada por correo.'],
     ['¿Necesito cambiar de número?', 'No. Usamos su número de WhatsApp Business. Si hoy usa la app de WhatsApp Business en ese número, le explicamos las opciones en la llamada corta o por mensaje.'],
     ['¿De quién es la cuenta?', 'De usted. La cuenta de WhatsApp Business, su página de Meta y su Google Sheet son suyas. Si se va, se lleva todo.'],
     ['¿Qué pasa si un cliente pregunta algo raro?', 'El asistente no inventa. Le dice al cliente que una persona le va a responder y le avisa a su equipo por WhatsApp.'],
@@ -293,7 +310,7 @@ const en: AutoCopy = {
   tryIt: 'Try it now in the chat',
   tryItNote: 'It is the same automatic assistant we set up for you, answering for us.',
   whatsappText: 'Hi, I am interested in the 24/7 WhatsApp auto-reply for my business.',
-  channels: ['WhatsApp', 'Instagram DM', 'Spanish and English', 'Google Sheets'],
+  channels: ['WhatsApp', 'Instagram DM', 'Phone calls', 'Spanish and English', 'Google Sheets'],
   facts: [
     ['Replies', 'In seconds, 24/7'],
     ['Languages', 'Spanish and English'],
@@ -370,6 +387,19 @@ const en: AutoCopy = {
       ],
     },
   },
+  phone: {
+    flag: 'Add-on',
+    title: 'The assistant answers the phone too.',
+    body: 'Customers call and a natural voice answers, in Spanish or English. It answers from your approved info, takes booking requests and passes anything that needs a person to you. Works with any plan.',
+    points: [
+      'Says up front that it is the automatic assistant',
+      'Transfers the call to your cell, or takes a message',
+      'A summary of every call in your email',
+      'Never invents prices or confirms what it cannot check',
+    ],
+    checkbox: 'Add phone answering: + {monthly}/month, + {setup} setup',
+    note: 'Twilio bills the number and call minutes. You pay Twilio directly.',
+  },
   pilotFlag: 'Founding spots',
   pilotTitle: 'First 3 businesses: Reservas for MXN 3,500 setup, first month free.',
   pilotBody: 'In return, we ask for honest feedback during the first month.',
@@ -379,8 +409,9 @@ const en: AutoCopy = {
   extra: [
     'You own your WhatsApp Business account and pay Meta’s message fees directly. Meta gives each business number 1,000 free service messages a month. If you send fewer replies than that, Meta does not charge you for them.',
     'If your setup needs a chatbot platform, you pay that subscription directly. We tell you before we start.',
+    'With phone answering, Twilio bills the number and call minutes. You pay Twilio directly.',
   ],
-  extraLinks: [['Meta’s official WhatsApp pricing', metaPricingHref]],
+  extraLinks: [['Meta’s official WhatsApp pricing', metaPricingHref], ['Twilio call pricing for Mexico', twilioVoicePricingHref('mx')]],
   honestTitle: 'Honest notes',
   honest: [
     ['Meta must verify your business', 'It usually takes a few days and is out of our hands. We help you through it.'],
@@ -390,6 +421,7 @@ const en: AutoCopy = {
   faqEyebrow: 'Questions',
   faqTitle: 'Straight answers.',
   faq: [
+    ['Can the assistant answer phone calls?', 'Yes, with the phone answering add-on. It says it is the automatic assistant, answers from your approved info, takes booking requests, and transfers the call or takes a message when a person is needed. You get a summary of every call by email.'],
     ['Do I need a new number?', 'No. We use your WhatsApp Business number. If you use the WhatsApp Business app on that number today, we explain your options by message or on a short call.'],
     ['Who owns the account?', 'You do. Your WhatsApp Business account, Meta page and Google Sheet are yours. If you leave, you keep everything.'],
     ['What if a customer asks something unusual?', 'The assistant does not make things up. It tells the customer a person will reply and alerts your team on WhatsApp.'],
@@ -426,7 +458,7 @@ const fr: AutoCopy = {
   tryIt: 'Essayez-le dans le clavardage',
   tryItNote: 'C’est le même assistant automatique que nous configurons pour vous, qui répond pour nous.',
   whatsappText: 'Bonjour, la réponse automatique 24/7 m’intéresse pour mon entreprise.',
-  channels: ['Messenger', 'Texto (appels manqués)', 'Instagram', 'WhatsApp'],
+  channels: ['Messenger', 'Texto (appels manqués)', 'Instagram', 'WhatsApp', 'Appels'],
   facts: [
     ['Réponse', 'En quelques secondes'],
     ['Langue', 'Français d’abord'],
@@ -503,6 +535,19 @@ const fr: AutoCopy = {
       ],
     },
   },
+  phone: {
+    flag: 'Option',
+    title: 'L’assistant répond aussi au téléphone.',
+    body: 'Vos clients appellent et une voix naturelle leur répond, en français d’abord, en anglais sur demande. Elle répond avec votre information approuvée, prend les demandes de rendez-vous et vous transmet ce qui demande une personne. Offert avec tous les forfaits.',
+    points: [
+      'Dit dès le départ que c’est l’assistant automatique',
+      'Vous transfère l’appel sur votre cellulaire, ou prend un message',
+      'Un résumé de chaque appel par courriel',
+      'N’invente jamais de prix et ne confirme rien qu’il ne peut pas vérifier',
+    ],
+    checkbox: 'Ajouter la réponse au téléphone: + {monthly}/mois, + {setup} de mise en place',
+    note: 'Twilio facture le numéro et les minutes d’appel. Vous payez Twilio directement.',
+  },
   pilotFlag: 'Places fondatrices',
   pilotTitle: '3 premières entreprises: Réservations à 350 $, premier mois gratuit.',
   pilotBody: 'En échange, on vous demande des commentaires francs pendant le premier mois.',
@@ -513,10 +558,12 @@ const fr: AutoCopy = {
     'Les comptes Messenger, Instagram et WhatsApp Business restent à vous. Pour WhatsApp, vous payez les frais de messages directement à Meta. Meta donne 1 000 messages de service gratuits par mois par numéro. Sous ce seuil, Meta ne vous facture pas ces réponses.',
     'Le texto après un appel manqué passe par un numéro Twilio à votre nom. Twilio facture chaque texto et un petit montant mensuel pour le numéro. Vous payez Twilio directement.',
     'Si votre cas demande une plateforme de chatbot, vous payez cet abonnement directement. On vous le dit avant de commencer.',
+    'Avec la réponse au téléphone, Twilio facture le numéro et les minutes d’appel. Vous payez Twilio directement.',
   ],
   extraLinks: [
     ['Tarifs officiels de Meta pour WhatsApp', metaPricingHref],
     ['Tarifs de Twilio pour le Canada', twilioPricingHref],
+    ['Tarifs d’appels de Twilio au Canada', twilioVoicePricingHref('ca')],
   ],
   honestTitle: 'Franchement',
   honest: [
@@ -528,6 +575,7 @@ const fr: AutoCopy = {
   faqEyebrow: 'Questions',
   faqTitle: 'Des réponses franches.',
   faq: [
+    ['L’assistant peut-il répondre au téléphone?', 'Oui, avec l’option de réponse au téléphone. Il dit que c’est l’assistant automatique, répond avec votre information approuvée, prend les demandes de rendez-vous, et vous transfère l’appel ou prend un message quand une personne est nécessaire. Vous recevez un résumé de chaque appel par courriel.'],
     ['Est-ce que mes clients doivent avoir WhatsApp?', 'Non. Au Québec, la plupart écrivent sur Messenger ou par texto. On branche les canaux que vos clients utilisent déjà.'],
     ['Comment marche le texto après un appel manqué?', 'Quand un appel reste sans réponse, le client reçoit un texto qui lui demande ce dont il a besoin. L’assistant prend le relais et vous alerte. Inclus dans Réservations et Complet.'],
     ['À qui appartiennent les comptes?', 'À vous. Votre page Facebook, Instagram, WhatsApp Business, le numéro Twilio et votre Google Sheet. Si vous partez, vous gardez tout.'],
@@ -564,7 +612,7 @@ const enCA: AutoCopy = {
   tryIt: 'Try it now in the chat',
   tryItNote: 'It is the same automatic assistant we set up for you, answering for us.',
   whatsappText: 'Hi, I am interested in the 24/7 auto-reply for my business.',
-  channels: ['Messenger', 'Missed-call text', 'Instagram', 'WhatsApp'],
+  channels: ['Messenger', 'Missed-call text', 'Instagram', 'WhatsApp', 'Phone calls'],
   facts: [
     ['Replies', 'In seconds, 24/7'],
     ['Language', 'French first'],
@@ -641,6 +689,19 @@ const enCA: AutoCopy = {
       ],
     },
   },
+  phone: {
+    flag: 'Add-on',
+    title: 'The assistant answers the phone too.',
+    body: 'Customers call and a natural voice answers, in French first and in English when the caller asks. It answers from your approved info, takes booking requests and passes anything that needs a person to you. Works with any plan.',
+    points: [
+      'Says up front that it is the automatic assistant',
+      'Transfers the call to your cell, or takes a message',
+      'A summary of every call in your email',
+      'Never invents prices or confirms what it cannot check',
+    ],
+    checkbox: 'Add phone answering: + {monthly}/month, + {setup} setup',
+    note: 'Twilio bills the number and call minutes. You pay Twilio directly.',
+  },
   pilotFlag: 'Founding spots',
   pilotTitle: 'First 3 businesses: Réservations for $350 setup, first month free.',
   pilotBody: 'In return, we ask for honest feedback during the first month.',
@@ -651,10 +712,12 @@ const enCA: AutoCopy = {
     'Your Messenger, Instagram and WhatsApp Business accounts stay yours. For WhatsApp, you pay Meta’s message fees directly. Meta gives each business number 1,000 free service messages a month. Below that, Meta does not charge you for those replies.',
     'Missed-call text-back runs on a Twilio number in your name. Twilio charges per text plus a small monthly fee for the number. You pay Twilio directly.',
     'If your setup needs a chatbot platform, you pay that subscription directly. We tell you before we start.',
+    'With phone answering, Twilio bills the number and call minutes. You pay Twilio directly.',
   ],
   extraLinks: [
     ['Meta’s official WhatsApp pricing', metaPricingHref],
     ['Twilio pricing for Canada', twilioPricingHref],
+    ['Twilio call pricing for Canada', twilioVoicePricingHref('ca')],
   ],
   honestTitle: 'Honest notes',
   honest: [
@@ -666,6 +729,7 @@ const enCA: AutoCopy = {
   faqEyebrow: 'Questions',
   faqTitle: 'Straight answers.',
   faq: [
+    ['Can the assistant answer phone calls?', 'Yes, with the phone answering add-on. It says it is the automatic assistant, answers from your approved info in French first, takes booking requests, and transfers the call or takes a message when a person is needed. You get a summary of every call by email.'],
     ['Do my customers need WhatsApp?', 'No. In Quebec, most people write on Messenger or by text. We connect the channels your customers already use.'],
     ['How does missed-call text-back work?', 'When a call goes unanswered, the caller gets a text asking what they need. The assistant takes it from there and alerts you. Included in Réservations and Complet.'],
     ['Who owns the accounts?', 'You do. Your Facebook Page, Instagram, WhatsApp Business, the Twilio number and your Google Sheet. If you leave, you keep everything.'],

@@ -1,4 +1,5 @@
-// POST /api/autoreply/checkout  (form or JSON: locale, plan, pilot?, method?)
+// POST /api/autoreply/checkout  (form or JSON: locale, plan, pilot?, method?, phone?)
+// phone=1 adds the AI phone answering add-on (its own setup and monthly prices) to any plan.
 // Card: one Checkout Session in subscription mode with the setup fee as a one-time line item.
 // OXXO (Mexico only): OXXO cannot pay subscriptions, so the session takes the setup fee alone
 // and the monthly plan is started later from the admin page as an invoiced subscription.
@@ -15,7 +16,7 @@ const termsText = {
   'en-CA': 'By paying you accept the terms of service (French version prevails)',
 };
 
-export async function buildSessionParams({ locale, plan: planId, pilot, method }) {
+export async function buildSessionParams({ locale, plan: planId, pilot, method, phone }) {
   if (!LOCALES.includes(locale)) throw httpError(400, 'invalid_locale');
   const region = regionOf(locale);
   const cfg = offer.regions[region];
@@ -26,12 +27,18 @@ export async function buildSessionParams({ locale, plan: planId, pilot, method }
   if (isPilot && (plan.id !== cfg.pilot.plan || oxxo)) throw httpError(400, 'invalid_pilot');
   if (isPilot && (await pilotSpotsLeft(region)) <= 0) throw httpError(409, 'pilot_full');
   if (oxxo && !cfg.oxxo) throw httpError(400, 'oxxo_unavailable');
+  const withPhone = (phone === '1' || phone === true || phone === 'on') && Boolean(cfg.addons?.phone);
 
   const currency = cfg.currency;
   const setupPrice = priceId(currency, isPilot ? 'pilot' : plan.id, 'setup');
   const monthlyPrice = priceId(currency, plan.id, 'monthly');
+  const phoneSetup = withPhone ? priceId(currency, 'phone', 'setup') : null;
+  const phoneMonthly = withPhone ? priceId(currency, 'phone', 'monthly') : null;
   const site = siteUrl();
-  const metadata = { offer: 'autoreply', locale, region, plan: plan.id, pilot: isPilot ? '1' : '0', method: oxxo ? 'oxxo' : 'card', monthly_price: monthlyPrice };
+  const metadata = {
+    offer: 'autoreply', locale, region, plan: plan.id, pilot: isPilot ? '1' : '0', method: oxxo ? 'oxxo' : 'card', monthly_price: monthlyPrice,
+    ...(withPhone ? { addon_phone: '1', phone_monthly_price: phoneMonthly } : {}),
+  };
 
   const params = {
     locale: checkoutLocale[locale],
@@ -50,7 +57,7 @@ export async function buildSessionParams({ locale, plan: planId, pilot, method }
       payment_method_types: ['oxxo'],
       payment_method_options: { oxxo: { expires_after_days: 3 } },
       customer_creation: 'always',
-      line_items: [{ price: setupPrice, quantity: 1 }],
+      line_items: [{ price: setupPrice, quantity: 1 }, ...(withPhone ? [{ price: phoneSetup, quantity: 1 }] : [])],
       payment_intent_data: { metadata },
     };
   }
@@ -60,6 +67,7 @@ export async function buildSessionParams({ locale, plan: planId, pilot, method }
     line_items: [
       { price: setupPrice, quantity: 1 },
       { price: monthlyPrice, quantity: 1 },
+      ...(withPhone ? [{ price: phoneSetup, quantity: 1 }, { price: phoneMonthly, quantity: 1 }] : []),
     ],
     subscription_data: {
       metadata,

@@ -41,24 +41,38 @@ export const CANNED = {
       fr: 'Merci! Rémi a vos coordonnées et vous écrira bientôt.',
     },
   },
+  // On the phone the caller's number is already known, so a person calls or texts them back on it.
+  voice: {
+    handoff: {
+      es: 'Eso lo tiene que ver una persona del equipo. Le devuelven la llamada a este número. Dígame su nombre y un mensaje corto, por favor.',
+      en: 'A person on the team needs to handle that. They will call you back at this number. Please tell me your name and a short message.',
+      fr: 'Une personne de l’équipe doit s’en occuper. On vous rappelle à ce numéro. Dites-moi votre nom et un court message, s’il vous plaît.',
+    },
+    bookingNote: {
+      es: 'Su solicitud queda anotada, pero todavía no está confirmada. Una persona del equipo se la confirma a este número.',
+      en: 'Your request is noted, but it is not confirmed yet. A person on the team will confirm it at this number.',
+      fr: 'Votre demande est notée, mais elle n’est pas encore confirmée. Une personne de l’équipe vous la confirmera à ce numéro.',
+    },
+  },
 };
 
 // Topics that always go to a person, in Spanish, English and French.
+// JS \b only knows ASCII letters, so a word ending in é, ñ or ç never matched. These patterns end with (?![\wÀ-ÿ]) instead.
 const HANDOFF = [
-  /\b(complain\w*|complaint|queja\w*|reclam\w*|plainte\w*|insatisf\w*|unhappy|furious|enojad\w*|fâché\w*)\b/i,
-  /\b(refund\w*|reembols\w*|devoluci\w*|rembours\w*|chargeback|money back)\b/i,
-  /\b(lawyer|attorney|lawsuit|sue|legal action|abogad\w*|demanda\w*|avocat\w*|poursuite\w*|mise en demeure)\b/i,
-  /\b(medical|medic\w*|médic\w*|médecin|doctor|diagnos\w*|symptom\w*|síntoma\w*|symptôme\w*|dolor|douleur|pain|prescri\w*|receta|ordonnance|allerg\w*|pregnan\w*|embarazad\w*|enceinte|emergenc\w*|urgenc\w*|urgence)\b/i,
-  /\b(talk|speak) to (a |an )?(human|person|someone|manager|owner)\b|\bhablar con (una persona|alguien|el dueño|un humano)\b|\bparler (à|a) (quelqu'un|une personne|un humain|au propriétaire)\b/i,
+  /\b(complain\w*|complaint|queja\w*|reclam\w*|plainte\w*|insatisf\w*|unhappy|furious|enojad\w*|fâché\w*)(?![\wÀ-ÿ])/i,
+  /\b(refund\w*|reembols\w*|devoluci\w*|rembours\w*|chargeback|money back)(?![\wÀ-ÿ])/i,
+  /\b(lawyer|attorney|lawsuit|sue|legal action|abogad\w*|demanda\w*|avocat\w*|poursuite\w*|mise en demeure)(?![\wÀ-ÿ])/i,
+  /\b(medical|medic\w*|médic\w*|médecin|doctor|diagnos\w*|symptom\w*|síntoma\w*|symptôme\w*|dolor|douleur|pain|prescri\w*|receta|ordonnance|allerg\w*|pregnan\w*|embarazad\w*|enceinte|emergenc\w*|urgenc\w*|urgence)(?![\wÀ-ÿ])/i,
+  /\b(talk|speak) to (a |an )?(human|person|someone|manager|owner)\b|\bhablar con (una persona|alguien|el dueño|un humano)\b|\bparler (à|a) (quelqu'un|une personne|un humain|au propriétaire)(?![\wÀ-ÿ])/i,
 ];
 
 const CONFIRMED = [
-  /\b(is|are|has been|have been)\s+(now\s+)?(confirmed|booked|reserved)\b/i,
-  /\byou(?:'re| are)\s+(all\s+)?(booked|confirmed|set)\b/i,
-  /\b(est|sont)\s+(bien\s+)?(confirmée?s?|réservée?s?)\b/i,
-  /\bc'est\s+(confirmé|réservé)\b/i,
-  /\b(está|están|queda|quedó|quedan)\s+(confirmad[oa]s?|reservad[oa]s?|apartad[oa]s?)\b/i,
-  /\b(booking|reservation|reserva|réservation|cita|rendez-vous)\s+(is\s+)?(confirmed|confirmada|confirmée)\b/i,
+  /\b(is|are|has been|have been)\s+(now\s+)?(confirmed|booked|reserved)(?![\wÀ-ÿ])/i,
+  /\byou(?:'re| are)\s+(all\s+)?(booked|confirmed|set)(?![\wÀ-ÿ])/i,
+  /\b(est|sont)\s+(bien\s+)?(confirmée?s?|réservée?s?)(?![\wÀ-ÿ])/i,
+  /\bc'est\s+(confirmé|réservé)(?![\wÀ-ÿ])/i,
+  /\b(está|están|queda|quedó|quedan)\s+(confirmad[oa]s?|reservad[oa]s?|apartad[oa]s?)(?![\wÀ-ÿ])/i,
+  /\b(booking|reservation|reserva|réservation|cita|rendez-vous)\s+(is\s+)?(confirmed|confirmada|confirmée)(?![\wÀ-ÿ])/i,
 ];
 const NEGATION = /\b(not|no|pas|n'|todavía no|aún no|pas encore|isn't|aren't)\b[^.!?]{0,20}$/i;
 
@@ -93,10 +107,15 @@ export function languageFor(client, text, previous) {
 
 const LANG_NAME = { es: 'Spanish (Mexico, formal "usted")', en: 'English', fr: 'Quebec French (vous form)' };
 
-export function systemPrompt(client, lang) {
+export function systemPrompt(client, lang, channel) {
+  const voice = channel === 'voice';
   return [
-    `You are the automatic assistant for ${client.business?.name || 'this business'}, replying to customers on WhatsApp or the website chat.`,
-    `Write the reply in ${LANG_NAME[lang]}. Keep it short: one to four sentences, plain text, no markdown, no emoji lists.`,
+    voice
+      ? `You are the automatic assistant answering the phone for ${client.business?.name || 'this business'}. Your reply is read aloud to the caller.`
+      : `You are the automatic assistant for ${client.business?.name || 'this business'}, replying to customers on WhatsApp or the website chat.`,
+    voice
+      ? `Write the reply in ${LANG_NAME[lang]}. Speak naturally and briefly: one to three short sentences, no lists, no links, no emoji. Spell out an address or web page only if asked. You may end with a short question such as "Anything else?".`
+      : `Write the reply in ${LANG_NAME[lang]}. Keep it short: one to four sentences, plain text, no markdown, no emoji lists.`,
     'Rules you must follow:',
     ...(client.rules ?? []).map((r) => `- ${r}`),
     '- Use only facts from APPROVED INFO. If the answer is not there, set action to "handoff".',
@@ -142,9 +161,10 @@ export async function callModel({ system, messages }) {
  * Decides the reply. Pure apart from the model call.
  * @returns {{ reply: string, action: 'answer'|'booking'|'handoff', language: string, reason?: string }}
  */
-export async function runBot({ client, history = [], message, previousLanguage, channel, model = callModel }) {
-  const language = languageFor(client, message, previousLanguage);
-  const canned = channel === 'web' ? CANNED.web : CANNED;
+export async function runBot({ client, history = [], message, previousLanguage, language: fixedLanguage, channel, model = callModel }) {
+  // On the phone the speech recogniser is set to one language, so the caller's language is decided before this.
+  const language = fixedLanguage ?? languageFor(client, message, previousLanguage);
+  const canned = channel === 'web' ? CANNED.web : channel === 'voice' ? CANNED.voice : CANNED;
   const handoff = (reason) => ({ reply: canned.handoff[language], action: 'handoff', language, reason });
   if (!message?.trim()) return handoff('empty');
   if (needsPerson(message)) return handoff('sensitive_topic');
@@ -154,7 +174,7 @@ export async function runBot({ client, history = [], message, previousLanguage, 
     const messages = [...history.slice(-MAX_TURNS), { role: 'customer', text: message }]
       .map((t) => ({ role: t.role === 'customer' ? 'user' : 'assistant', content: t.text }));
     while (messages[0]?.role === 'assistant') messages.shift();
-    draft = await model({ system: systemPrompt(client, language), messages });
+    draft = await model({ system: systemPrompt(client, language, channel), messages });
   } catch (error) {
     console.error('[autoreply] model', error?.message);
     return handoff('model_error');

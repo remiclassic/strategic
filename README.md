@@ -44,6 +44,7 @@ The site is static (GitHub Pages), so payments and forms run as serverless funct
 | `POST /api/autoreply/meta-signup` | Stores the WABA ID and phone number ID from Embedded Signup |
 | `GET/POST /api/autoreply/admin` | Order list, status changes, bot export (needs `ADMIN_PASSWORD`) |
 | `POST /api/autoreply/twilio-missed-call` | Texts back callers who were not answered (Quebec plans) |
+| `POST /api/autoreply/voice` | Phone answering add-on: the assistant answers calls, transfers or takes a message, and emails the owner a summary of every call |
 | `GET/POST /api/autoreply/whatsapp` | Meta webhook: verification, then every incoming WhatsApp message for every connected number |
 | `POST /api/autoreply/chat` | The chat bubble on every public page, answering for Strategic Sloth itself |
 
@@ -71,6 +72,14 @@ Vercel (server, keep secret):
 | `STRIPE_PRICE_CAD_BOOKINGS_SETUP`, `STRIPE_PRICE_CAD_BOOKINGS_MONTHLY` | Réservations prices |
 | `STRIPE_PRICE_CAD_COMPLETE_SETUP`, `STRIPE_PRICE_CAD_COMPLETE_MONTHLY` | Complet prices |
 | `STRIPE_PRICE_CAD_PILOT_SETUP` | 350 $ founding setup |
+| `STRIPE_PRICE_MXN_PHONE_SETUP`, `STRIPE_PRICE_MXN_PHONE_MONTHLY` | Phone answering add-on, Mexico (MXN 2,500 + MXN 1,500/month) |
+| `STRIPE_PRICE_CAD_PHONE_SETUP`, `STRIPE_PRICE_CAD_PHONE_MONTHLY` | Phone answering add-on, Quebec (250 $ + 99 $/month) |
+| `TWILIO_AUTH_TOKEN` | Checks Twilio's request signatures (missed-call texts and phone answering) |
+| `TWILIO_VOICE_WEBHOOK_URL` | Exact public URL of `/api/autoreply/voice`, no query string, e.g. `https://strategic-taupe.vercel.app/api/autoreply/voice` |
+| `TWILIO_VOICE_NUMBER` | Optional. Strategic Sloth's own Twilio number, so the assistant answers calls for Strategic Sloth too (E.164) |
+| `VOICE_FORWARD_TO` | Optional. Cell the Strategic Sloth line transfers to when a caller needs a person. Without it, the assistant takes a message |
+| `VOICE_DEFAULT_LANGUAGE` | Optional. First language on the Strategic Sloth line: `en` (default), `fr` or `es`. Client lines follow their market |
+| `VOICE_EN`, `VOICE_FR`, `VOICE_ES`, `VOICE_SPEECH_MODEL` | Optional. Override the Twilio voices (defaults: Polly Joanna, Gabrielle, Mia neural) or the speech model |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Order storage. `KV_REST_API_URL` and `KV_REST_API_TOKEN` (the names Vercel's Upstash integration creates) work too |
 | `RESEND_API_KEY` | Sends the emails. Without it, emails are skipped and logged |
 | `RESEND_FROM` | Sender, e.g. `Strategic Sloth <hola@strategicsloth.com>`. The domain must be verified in Resend |
@@ -150,6 +159,27 @@ For a client who connected through Embedded Signup, nothing else is needed: thei
 ### Twilio (Quebec missed-call texto)
 
 Buy a Canadian number in the client's name (or their subaccount). Set its voice "call status changes" webhook, or the `action` of the `<Dial>` that rings the business, to `https://<vercel-domain>/api/autoreply/twilio-missed-call`. In the admin page, use "Link Twilio number" on the order. Texts only go out for orders marked `live`, and default to French.
+
+### Twilio (phone answering add-on)
+
+Sold on top of any plan (checkbox on the pricing cards; prices in `autoreply.json` under `addons.phone`). How a call goes:
+
+1. The assistant greets in the market's language (French in Quebec, Spanish in Mexico), says it is the automatic assistant, and offers English.
+2. It answers with the same engine and the same hard rules as WhatsApp: approved info only, no invented numbers, a booking is a request, sensitive topics go to a person.
+3. When a person is needed it transfers to the client's cell (onboarding field "Cell phone for transfers"), or takes a name and message if there is no cell or nobody picks up.
+4. The owner gets an email summary of every call: outcome, caller number, message, transcript. Transcripts are kept 30 days; no audio is recorded.
+
+Calls answer live from day one (the first-week approval mode cannot apply to a phone call).
+
+Setup per client:
+
+1. Create the Stripe prices `STRIPE_PRICE_<CUR>_PHONE_SETUP` and `_MONTHLY` once.
+2. Buy a number in the client's country (Mexico needs address documents, allow a few days). The client can keep their own number and forward to it on no answer or busy.
+3. On the number: "A call comes in" → webhook `POST https://<vercel-domain>/api/autoreply/voice`. "Call status changes" → `https://<vercel-domain>/api/autoreply/voice?step=status` (so callers who hang up mid-call still produce a summary).
+4. In the admin page: "Link Twilio number" on the order. Orders paid with the add-on show "+ phone answering"; "Turn phone answering on/off" changes it by hand (billing stays in Stripe).
+5. Mark the order live.
+
+Strategic Sloth's own line: set `TWILIO_VOICE_NUMBER` and point that number at the same webhooks.
 
 ### Local testing without Stripe
 

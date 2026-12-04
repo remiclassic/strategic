@@ -80,7 +80,7 @@ const api = (import.meta.env.PUBLIC_AUTOREPLY_API ?? '').replace(/\/$/, '');
       <article class="adm-card" data-id="${esc(o.id)}">
         <header>
           <div><h2>${esc(o.businessName || o.email || o.id)}</h2>
-          <p>${esc(o.planName)}${o.pilot ? ' · pilot' : ''} · ${esc(o.region?.toUpperCase())} · ${esc(o.locale)} · ${esc(o.method)} · ${when(o.createdAt)}</p></div>
+          <p>${esc(o.planName)}${o.pilot ? ' · pilot' : ''}${o.addons?.phone ? ' · + phone answering' : ''} · ${esc(o.region?.toUpperCase())} · ${esc(o.locale)} · ${esc(o.method)} · ${when(o.createdAt)}</p></div>
           <span class="adm-status s-${esc(o.status)}">${esc(o.status.replaceAll('_', ' '))}</span>
         </header>
         <p class="adm-contact">${esc(o.contactName)} · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a> · ${esc(o.phone)}${o.meta ? ` · WABA ${esc(o.meta.wabaId)} / phone ${esc(o.meta.phoneNumberId)}${o.meta.tokenStored ? ' (token stored)' : ''}` : ''}${o.twilioNumber ? ` · Twilio ${esc(o.twilioNumber)}` : ''}</p>
@@ -89,7 +89,8 @@ const api = (import.meta.env.PUBLIC_AUTOREPLY_API ?? '').replace(/\/$/, '');
           <label>Replies <select data-mode><option value="default" ${!o.botMode ? 'selected' : ''}>default (now: ${esc(o.botModeEffective)})</option><option value="approve" ${o.botMode === 'approve' ? 'selected' : ''}>approve each reply</option><option value="auto" ${o.botMode === 'auto' ? 'selected' : ''}>send automatically</option></select></label>
           <button class="button" type="button" data-live ${o.status === 'live' ? 'disabled' : ''}>Mark live</button>
           <button class="button outline" type="button" data-export>Export for bot (JSON)</button>
-          ${o.region === 'ca' ? '<button class="button outline" type="button" data-twilio>Link Twilio number</button>' : ''}
+          ${o.region === 'ca' || o.addons?.phone ? '<button class="button outline" type="button" data-twilio>Link Twilio number</button>' : ''}
+          <button class="button outline" type="button" data-phone-addon="${o.addons?.phone ? 'off' : 'on'}">${o.addons?.phone ? 'Turn phone answering off' : 'Turn phone answering on'}</button>
           ${o.method === 'oxxo' && !o.stripeSubscriptionId ? '<button class="button outline" type="button" data-care>Start monthly care (invoice)</button>' : ''}
         </div>
         <details><summary>All data</summary><pre>${esc(JSON.stringify(o, null, 2))}</pre></details>
@@ -119,6 +120,7 @@ const api = (import.meta.env.PUBLIC_AUTOREPLY_API ?? '').replace(/\/$/, '');
     if (!id) return;
     if (target.matches('[data-live]')) update(id, { action: 'status', status: 'live' });
     if (target.matches('[data-export]')) download(`autoreply-${id.slice(-10)}.json`, await call(`?export=${encodeURIComponent(id)}`));
+    if (target.matches('[data-phone-addon]')) update(id, { action: 'phone_addon', on: (target as HTMLElement).dataset.phoneAddon === 'on' });
     if (target.matches('[data-twilio]')) { const number = prompt('Twilio number in E.164, e.g. +15140000000'); if (number) update(id, { action: 'twilio', number }); }
     if (target.matches('[data-care]') && confirm('Create the monthly care subscription in Stripe and email the first invoice?')) update(id, { action: 'start_care' });
   });

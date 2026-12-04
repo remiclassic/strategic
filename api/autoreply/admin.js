@@ -2,6 +2,7 @@
 // GET  /api/autoreply/admin?export=ID    one order shaped for the bot
 // GET  /api/autoreply/admin?drafts=1     replies waiting for approval
 // POST /api/autoreply/admin  { id, action: 'status', status } | { id, action: 'twilio', number } | { id, action: 'start_care' }
+//                            | { id, action: 'phone_addon', on: true|false }  (records the add-on; billing stays in Stripe)
 //                            | { id, action: 'bot_mode', mode: 'approve'|'auto'|'default' }
 //                            | { draftId, action: 'draft_approve', text? } | { draftId, action: 'draft_reject' }
 import { recordApproved, loadConversation } from '../../server/autoreply/bot.js';
@@ -91,13 +92,15 @@ export async function POST(request) {
       if (!/^\+\d{8,15}$/.test(number)) throw httpError(400, 'invalid_number');
       order.twilioNumber = number;
       await setJSON(`twilio:${number}`, { orderId: order.id });
+    } else if (body.action === 'phone_addon') {
+      order.addons = { ...(order.addons ?? {}), phone: body.on === true || body.on === 'true' };
     } else if (body.action === 'start_care') {
       // OXXO orders paid only the setup. Start monthly care as an emailed invoice (OXXO or card can pay it).
       if (order.stripeSubscriptionId) throw httpError(409, 'already_subscribed');
       if (!order.stripeCustomerId || !order.monthlyPrice) throw httpError(400, 'missing_customer_or_price');
       const sub = await stripe().subscriptions.create({
         customer: order.stripeCustomerId,
-        items: [{ price: order.monthlyPrice }],
+        items: [{ price: order.monthlyPrice }, ...(order.addons?.phone && order.phoneMonthlyPrice ? [{ price: order.phoneMonthlyPrice }] : [])],
         collection_method: 'send_invoice',
         days_until_due: 7,
         metadata: { offer: 'autoreply', order: order.id },

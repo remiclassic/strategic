@@ -24,6 +24,8 @@ const waExternal = waHref.startsWith('https://');
 const pilot = cfg.pilot;
 const spots = t.pilotSpots.replace('{left}', String(pilot.spotsLeft)).replace('{total}', String(pilot.spotsTotal));
 const money = (n: number) => formatMoney(n, loc);
+const phoneAddon = (cfg as { addons?: { phone?: { setup: number; monthly: number } } }).addons?.phone;
+const phoneCheck = phoneAddon ? t.phone.checkbox.replace('{monthly}', money(phoneAddon.monthly)).replace('{setup}', money(phoneAddon.setup)) : '';
 const videoKey = loc.toLowerCase();
 const schema = [
   serviceSchema(t.serviceName, paths.page, t.description, 'Chatbot and messaging automation'),
@@ -176,6 +178,7 @@ const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" str
             <input type="hidden" name="locale" value={loc}/>
             <input type="hidden" name="plan" value={pilot.plan}/>
             <input type="hidden" name="pilot" value="1"/>
+            {phoneAddon && <label class="p-addon-check"><input type="checkbox" name="phone" value="1"/> {phoneCheck}</label>}
             <button class="p-btn" type="submit" data-track="checkout_start" data-track-location={`autoreply-${loc}-pilot`}>{t.pilotCta} <span aria-hidden="true">→</span></button>
           </div>
         </form>
@@ -196,6 +199,7 @@ const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" str
               <form method="post" action={checkoutAction} data-checkout class="p-buy">
                 <input type="hidden" name="locale" value={loc}/>
                 <input type="hidden" name="plan" value={plan.id}/>
+                {phoneAddon && <label class="p-addon-check"><input type="checkbox" name="phone" value="1"/> {phoneCheck}</label>}
                 <button class="p-btn primary" type="submit" data-track="checkout_start" data-track-location={`autoreply-${loc}-${plan.id}`}>{t.buyCta} {p.name} <span aria-hidden="true">→</span></button>
                 {cfg.oxxo && t.oxxoCta && (
                   <button class="p-oxxo" type="submit" name="method" value="oxxo" data-track="checkout_start" data-track-location={`autoreply-${loc}-${plan.id}-oxxo`}>{t.oxxoCta}</button>
@@ -205,6 +209,18 @@ const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" str
           );
         })}
       </div>
+      {phoneAddon && (
+        <section class="p-addon" id="phone" aria-labelledby="p-phone-title">
+          <div>
+            <p class="p-eyebrow">{t.phone.flag}</p>
+            <h3 id="p-phone-title">{t.phone.title}</h3>
+            <p>{t.phone.body}</p>
+            <p class="p-addon-price"><strong>+ {money(phoneAddon.monthly)}</strong>{t.perMonth} <span>+ {money(phoneAddon.setup)} {t.setupLabel}{region === 'mx' && ` · ${t.approxLabel} ${approxUsd(phoneAddon.monthly)}${t.perMonth}`}</span></p>
+            <p class="p-sub">{t.phone.note}</p>
+          </div>
+          <ul class="p-features">{t.phone.points.map(f => <li>{f}</li>)}</ul>
+        </section>
+      )}
       <p class="p-note">{t.checkoutNote} {cfg.oxxo && t.oxxoNote} <a href={paths.terms}>{t.legalTerms}</a> · <a href={paths.privacy}>{t.legalPrivacy}</a></p>
       <p class="p-error" role="alert" hidden data-checkout-error>{t.checkoutError}</p>
 

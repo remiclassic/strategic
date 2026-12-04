@@ -114,6 +114,22 @@ const id = (name: string) => `f-${name.replace(/\W/g, '-')}`;
           </div>
         </div>
       )}
+      {t.voice && (
+        <div class="ob-sub" data-addon-only="phone">
+          <h3>{t.voice.title}</h3>
+          <p class="ob-help">{t.voice.intro}</p>
+          <div class="ob-field">
+            <label for={id('voice.number')}>{t.voice.number.label}</label>
+            <small id="ob-voice-hint">{t.voice.number.hint}</small>
+            <input id={id('voice.number')} name="voice.number" type="tel" inputmode="tel" aria-describedby="ob-voice-hint"/>
+          </div>
+          <div class="ob-field">
+            <label for={id('voice.forwardTo')}>{t.voice.forwardTo.label}</label>
+            <small id="ob-voicefw-hint">{t.voice.forwardTo.hint}</small>
+            <input id={id('voice.forwardTo')} name="voice.forwardTo" type="tel" inputmode="tel" aria-describedby="ob-voicefw-hint"/>
+          </div>
+        </div>
+      )}
     </fieldset>
 
     <fieldset data-step="answers" hidden>
@@ -396,8 +412,9 @@ const id = (name: string) => `f-${name.replace(/\W/g, '-')}`;
     if (!res.ok) return showState(copy.states.error);
     const order = await res.json();
     plan = order.plan;
-    root.querySelector('[data-plan]')!.textContent = order.planName + (order.pilot ? ' ★' : '');
+    root.querySelector('[data-plan]')!.textContent = order.planName + (order.pilot ? ' ★' : '') + (order.addons?.phone && copy.voice ? ` + ${copy.voice.title}` : '');
     root.querySelectorAll<HTMLElement>('[data-plan-only]').forEach(el => { if (!el.dataset.planOnly!.split(' ').includes(plan)) el.remove(); });
+    root.querySelectorAll<HTMLElement>('[data-addon-only]').forEach(el => { if (!order.addons?.[el.dataset.addonOnly!]) el.remove(); });
     steps = [...form.querySelectorAll<HTMLFieldSetElement>(':scope > fieldset[data-step]')];
     root.querySelector('[data-dots]')!.innerHTML = steps.map(() => '<li></li>').join('');
 

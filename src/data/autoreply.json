@@ -1,5 +1,5 @@
 {
-  "$comment": "Prices and pilot spots for the 24/7 auto-reply offer. Amounts are whole units (pesos, dollars). Edit pilot.spotsLeft by hand as founding spots are taken; 0 hides the pilot banner and blocks pilot checkouts. Stripe price IDs live in env vars named STRIPE_PRICE_<CURRENCY>_<PLAN>_<SETUP|MONTHLY> (see README).",
+  "$comment": "Prices and pilot spots for the 24/7 auto-reply offer. Amounts are whole units (pesos, dollars). Edit pilot.spotsLeft by hand as founding spots are taken; 0 hides the pilot banner and blocks pilot checkouts. Stripe price IDs live in env vars named STRIPE_PRICE_<CURRENCY>_<PLAN>_<SETUP|MONTHLY> (see README). addons.phone is the AI phone answering add-on, sold on top of any plan; its prices use STRIPE_PRICE_<CURRENCY>_PHONE_<SETUP|MONTHLY>.",
   "regions": {
     "mx": {
       "currency": "MXN",
@@ -10,6 +10,7 @@
         { "id": "complete", "setup": 15000, "monthly": 2500, "updateMinutes": 120 }
       ],
       "pilot": { "plan": "bookings", "setup": 3500, "freeMonths": 1, "spotsTotal": 3, "spotsLeft": 3 },
+      "addons": { "phone": { "setup": 2500, "monthly": 1500 } },
       "oxxo": true
     },
     "ca": {
@@ -21,6 +22,7 @@
         { "id": "complete", "setup": 1500, "monthly": 199, "updateMinutes": 120 }
       ],
       "pilot": { "plan": "bookings", "setup": 350, "freeMonths": 1, "spotsTotal": 3, "spotsLeft": 3 },
+      "addons": { "phone": { "setup": 250, "monthly": 99 } },
       "oxxo": false
     }
   }

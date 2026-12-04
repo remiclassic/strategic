@@ -34,6 +34,8 @@ export function botExport(order) {
     approvedAt: o.review?.approvedAt ?? order.submittedAt ?? null,
     rules: BOT_RULES,
     contact: { email: order.email, phone: order.phone, name: order.contactName },
+    addons: order.addons ?? {},
+    voice: order.addons?.phone ? { ...(o.voice ?? {}), twilioNumber: order.twilioNumber ?? null } : null,
   };
 }
 
@@ -55,7 +57,19 @@ export function clientFromOrder(order) {
     ownerEmail: order.email,
     staffWhatsapp: order.onboarding?.booking?.staffWhatsapp || order.onboarding?.business?.phone || null,
     phoneNumberId: order.meta?.phoneNumberId ?? null,
+    voice: { forwardTo: cleanPhone(order.onboarding?.voice?.forwardTo, order.region) },
   };
+}
+
+/**
+ * "+1 (514) 555-0100" -> "+15145550100". A bare 10-digit number gets the region's country code
+ * (+1 in Quebec, +52 in Mexico). Null unless it ends up a full international number.
+ */
+export function cleanPhone(value, region) {
+  const n = String(value ?? '').replace(/[^\d+]/g, '');
+  const local = region === 'mx' ? '+52' : '+1';
+  const withPlus = n.startsWith('+') ? n : n.length === 10 ? `${local}${n}` : `+${n}`;
+  return /^\+\d{8,15}$/.test(withPlus) ? withPlus : null;
 }
 
 const money = (n, cur) => (cur === 'MXN' ? `MXN ${n.toLocaleString('en-US')}` : `${n} $ CAD`);
@@ -68,7 +82,10 @@ export function autoreplyPricesText() {
       ? ` Founding offer while spots last: ${planNames[region][cfg.pilot.plan]} for ${money(cfg.pilot.setup, cfg.currency)} setup, first month free.`
       : '';
     const where = region === 'mx' ? 'Mexico (prices in pesos)' : `Quebec (prices in Canadian dollars${cfg.plusTaxes ? ', plus applicable taxes' : ''})`;
-    return `${where}: ${plans}.${pilot}`;
+    const phone = cfg.addons?.phone
+      ? ` Phone answering add-on (the assistant answers calls too, on any plan): ${money(cfg.addons.phone.setup, cfg.currency)} setup + ${money(cfg.addons.phone.monthly, cfg.currency)} per month, call minutes billed by the phone provider.`
+      : '';
+    return `${where}: ${plans}.${pilot}${phone}`;
   }).join(' ');
 }
 
@@ -93,6 +110,15 @@ export async function clientForPhoneNumberId(phoneNumberId) {
   const link = await getJSON(`wa:${phoneNumberId}`);
   const order = link && (await getJSON(`order:${link.orderId}`));
   return order && order.status === 'live' ? clientFromOrder(order) : null;
+}
+
+/** Who answers a call to this Twilio number: Strategic Sloth's own line, or a live order with the phone add-on. */
+export async function clientForVoiceNumber(number) {
+  if (!number) return null;
+  if (number === env('TWILIO_VOICE_NUMBER')) return { ...slothClient(), voice: { forwardTo: cleanPhone(env('VOICE_FORWARD_TO')) } };
+  const link = await getJSON(`twilio:${number}`);
+  const order = link && (await getJSON(`order:${link.orderId}`));
+  return order && order.status === 'live' && order.addons?.phone ? clientFromOrder(order) : null;
 }
 
 /** WhatsApp token: the client's own from Embedded Signup, or WHATSAPP_TOKEN for Strategic Sloth's number. */

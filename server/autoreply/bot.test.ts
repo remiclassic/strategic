@@ -227,3 +227,13 @@ describe('site chat endpoint', () => {
     delete process.env.CHAT_LIMIT_PER_HOUR;
   });
 });
+
+describe('accented words in the safety filters', () => {
+  it('catches confirmations and handoff words that end in an accented letter', async () => {
+    expect(soundsConfirmed('Parfait, votre rendez-vous est confirmé.')).toBe(true);
+    expect(soundsConfirmed('Votre réservation est réservée pour mardi.')).toBe(true);
+    expect(soundsConfirmed('Votre demande n’est pas encore confirmée.')).toBe(false);
+    const r = await runBot({ client: { ...tour, region: 'ca' }, message: 'Je suis très fâché', model: says('ok') });
+    expect(r.action).toBe('handoff');
+  });
+});

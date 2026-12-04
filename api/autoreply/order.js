@@ -4,7 +4,7 @@ import { emailClient, emailOwner } from '../../server/autoreply/email.js';
 import { fail, httpError, json, preflight, readBody, sessionIdFrom } from '../../server/autoreply/http.js';
 import { orderForSession, publicOrder, saveOrder, setStatus } from '../../server/autoreply/orders.js';
 
-const SECTIONS = ['business', 'whatsapp', 'answers', 'booking', 'sms', 'consent', 'review'];
+const SECTIONS = ['business', 'whatsapp', 'answers', 'booking', 'sms', 'voice', 'consent', 'review'];
 const EDITABLE = ['paid', 'onboarding', 'ready_for_review'];
 
 /** Keeps only known sections and plain JSON values, so nothing odd ends up in the record. */

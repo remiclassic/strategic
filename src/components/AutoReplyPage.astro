@@ -215,7 +215,7 @@ const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" str
             <p class="p-eyebrow">{t.phone.flag}</p>
             <h3 id="p-phone-title">{t.phone.title}</h3>
             <p>{t.phone.body}</p>
-            <p class="p-addon-price"><strong>+ {money(phoneAddon.monthly)}</strong>{t.perMonth} <span>+ {money(phoneAddon.setup)} {t.setupLabel}{region === 'mx' && ` · ${t.approxLabel} ${approxUsd(phoneAddon.monthly)}${t.perMonth}`}</span></p>
+            <p class="p-addon-price"><strong>+&nbsp;{money(phoneAddon.monthly)}</strong>{t.perMonth} <span>+&nbsp;{money(phoneAddon.setup)} {t.setupLabel}{region === 'mx' && ` · ${t.approxLabel} ${approxUsd(phoneAddon.monthly)}${t.perMonth}`}</span></p>
             <p class="p-sub">{t.phone.note}</p>
           </div>
           <ul class="p-features">{t.phone.points.map(f => <li>{f}</li>)}</ul>

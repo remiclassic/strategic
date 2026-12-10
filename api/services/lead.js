@@ -1,5 +1,6 @@
-// POST /api/services/lead  (JSON from /ux-checklist/: email, name, tips, source, website)
-// Free checklist sign-up. Saves the address, emails the checklist link and tells Rémi.
+// POST /api/services/lead  (JSON from /ux-checklist/ and /game-ux-course/: email, name, tips, source, website)
+// Free download sign-up. Saves the address, emails the link and tells Rémi. The source picks the
+// download: 'game-ux-course' sends the free course chapter, anything else the checklist.
 // `tips` is the separate, unticked-by-default consent to occasional game UX emails; it is stored
 // with the time and the exact wording shown, so the list only ever mails people who said yes.
 // `website` is a honeypot. Five sign-ups an hour per address.
@@ -41,10 +42,32 @@ export function checklistEmail(lead, url) {
   };
 }
 
+export const SAMPLE_PATH = '/downloads/game-ux-beyond-the-screen-sample.pdf';
+
+export function sampleEmail(lead, url) {
+  const hi = lead.name ? `Hi ${lead.name},` : 'Hi,';
+  const lines = [
+    hi,
+    'Here is the free chapter of GAME UX: Beyond the Screen. It is Chapter 1 in full, with the SLOTH Framework and a worked example.',
+    `Download it here: ${url}`,
+    'If you have a question about the course, reply to this email. I read every reply.',
+    'Rémi, Strategic Sloth',
+  ];
+  return {
+    subject: 'Your free chapter of GAME UX: Beyond the Screen',
+    text: lines.join('\n\n'),
+    html: `<p>${esc(hi)}</p><p>${esc(lines[1])}</p><p><a href="${esc(url)}">Download the free chapter (PDF)</a></p><p>${esc(lines[3])}</p><p>Rémi, Strategic Sloth</p>`,
+  };
+}
+
+const magnetFor = (source) => source === 'game-ux-course'
+  ? { path: SAMPLE_PATH, email: sampleEmail, label: 'Course sample', what: 'the free GAME UX course chapter' }
+  : { path: CHECKLIST_PATH, email: checklistEmail, label: 'Checklist', what: 'the Game UX Launch Checklist' };
+
 export async function POST(request) {
   try {
     const body = await readBody(request, 2_000);
-    if (body.website) return json(request, { ok: true, url: CHECKLIST_PATH }); // bot: pretend it worked
+    if (body.website) return json(request, { ok: true, url: magnetFor(String(body.source ?? '')).path }); // bot: pretend it worked
     const lead = cleanLead(body);
     const ip = (request.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim();
     if ((await store.hit(`lead:${ip}`, 3600)) > 5) throw httpError(429, 'too_many');
@@ -61,10 +84,11 @@ export async function POST(request) {
     await store.setJSON(key, entry);
     await store.index('leads', lead.email.toLowerCase(), Date.now());
 
-    const url = `${siteUrl()}${CHECKLIST_PATH}`;
-    await sendEmail({ ...checklistEmail(lead, url), to: lead.email, from: env('RESEND_FROM_SERVICES') || undefined });
-    if (!before) await sendEmail({ to: env('NOTIFY_EMAIL'), replyTo: lead.email, subject: `[Store] Checklist sign-up${lead.tips ? ' (tips: yes)' : ''}`, text: `${lead.name || 'Someone'} <${lead.email}> downloaded the Game UX Launch Checklist from ${lead.source}.` });
-    return json(request, { ok: true, url: CHECKLIST_PATH });
+    const magnet = magnetFor(lead.source);
+    const url = `${siteUrl()}${magnet.path}`;
+    await sendEmail({ ...magnet.email(lead, url), to: lead.email, from: env('RESEND_FROM_SERVICES') || undefined });
+    if (!before || before.source !== lead.source) await sendEmail({ to: env('NOTIFY_EMAIL'), replyTo: lead.email, subject: `[Store] ${magnet.label} sign-up${lead.tips ? ' (tips: yes)' : ''}`, text: `${lead.name || 'Someone'} <${lead.email}> downloaded ${magnet.what} from ${lead.source}.` });
+    return json(request, { ok: true, url: magnet.path });
   } catch (error) {
     return fail(request, error);
   }

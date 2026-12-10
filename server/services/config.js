@@ -47,8 +47,9 @@ export function settings() {
 }
 
 let stripeClient;
+/** The store's own key when set (so it can go live while the auto-reply stays in test), else the shared one. */
 export function stripe() {
-  const key = env('STRIPE_SECRET_KEY');
+  const key = env('STRIPE_SECRET_KEY_SERVICES') || env('STRIPE_SECRET_KEY');
   if (!key) throw httpError(500, 'stripe_not_configured');
   return (stripeClient ??= new Stripe(key));
 }

@@ -3,6 +3,7 @@ import StudioLayout from '../../../layouts/StudioLayout.astro';
 import { breadcrumbSchema } from '../../../utils/seo';
 import { packageHref, storePackage, turnaround, usd } from '../../../utils/store';
 import { storeSamples, type Sample } from '../../../data/store-samples';
+import StoreWalkthrough from '../../../components/store/StoreWalkthrough.astro';
 import '../../../styles/boutique.css';
 
 export function getStaticPaths() {
@@ -19,7 +20,7 @@ const ranked = [...s.findings].sort((a, b) => {
 });
 const top = s.sku === 'screen-review' ? ranked.slice(0, 5) : ranked;
 ---
-<StudioLayout title={`Sample ${p.name} on our own game | Strategic Sloth`} description={`A full sample of the ${p.name} (${usd(p.usd)}): real findings, annotated screens and a ranked fix list, made on Tropic Tumble, our own game.`} schema={[breadcrumbSchema([['Home', '/'], ['Packages', '/packages/'], [p.name, packageHref(p.sku)], ['Sample', `${packageHref(p.sku)}sample/`]])]}>
+<StudioLayout focus title={`Sample ${p.name} on our own game | Strategic Sloth`} description={`A full sample of the ${p.name} (${usd(p.usd)}): real findings, annotated screens and a ranked fix list, made on Tropic Tumble, our own game.`} schema={[breadcrumbSchema([['Home', '/'], ['Packages', '/packages/'], [p.name, packageHref(p.sku)], ['Sample', `${packageHref(p.sku)}sample/`]])]}>
 <section class="b-intro container">
   <p class="eyebrow"><a href="/packages/">PACKAGES</a> · <a href={packageHref(p.sku)}>{p.name.toUpperCase()}</a> · SAMPLE</p>
   <h1>What you get, <em>in full.</em></h1>
@@ -96,8 +97,7 @@ const top = s.sku === 'screen-review' ? ranked.slice(0, 5) : ranked;
   <section class="sample-block sample-two">
     <div>
       <h3>The recorded walkthrough</h3>
-      <p class="sample-note">Every {p.name} comes with a narrated screen recording ({s.video.length}). It is not published here; this is its outline.</p>
-      <ul class="sample-chapters">{s.video.chapters.map(([c, t]) => <li><span>{c}</span>{t}</li>)}</ul>
+      <StoreWalkthrough s={s} name={p.name} />
     </div>
     <div>
       {s.call && <><h3>The call</h3><p>{s.call}</p></>}
@@ -118,6 +118,10 @@ const top = s.sku === 'screen-review' ? ranked.slice(0, 5) : ranked;
   <p><a class="button" href={packageHref(p.sku)}>Buy the {p.name} <span>→</span></a> &nbsp; <a class="text-link" href="/packages/">All packages <span>→</span></a></p>
 </section>
 </StudioLayout>
+<script>
+  import { trackStudioEvent } from '../../../utils/studio-tracking';
+  trackStudioEvent('view_sample', { location: 'store_sample', package: location.pathname.split('/')[2] });
+</script>
 <style>
   .sample{display:grid;gap:56px}
   .sample h3{font-size:22px;margin:0 0 14px}

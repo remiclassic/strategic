@@ -1,0 +1,60 @@
+---
+// Before and after for one finding of the sample FTUE Audit (finding 1, Tropic Tumble, our own game).
+// "Before" is the real captured frame with its pins. "After" is the sketch-level markup the FTUE Audit delivers,
+// drawn as an overlay on the same frame: the board dims except one fox pair, a hand shows the drag,
+// and the hint names a sticker that is on the board. It is labelled as a sketch, not a shipped build.
+import { sampleFor } from '../../data/store-samples';
+const s = sampleFor('ftue-audit')!;
+const f = s.findings.find((x) => x.n === 1)!;
+const fr = s.frames[f.frame];
+const W = fr.w, H = fr.h;
+// Fox pair on the first board, in frame pixels (540 × 1127).
+const a = { x: 40, y: 556 }, b = { x: 272, y: 680 }, r = 46;
+---
+<div class="ba">
+  <figure class="ba-shot">
+    <span class="ba-tag">Before · real build</span>
+    <span class="ba-frame"><img src={fr.src} width={W} height={H} alt="Tropic Tumble, Level 1 on first launch: the hint shows watermelons that are not on the board" loading="lazy" />
+      {fr.pins.filter((p) => p.n === 1).map((p) => <i aria-hidden="true" style={`left:${p.x}%;top:${p.y}%`}>{p.n}</i>)}</span>
+    <figcaption><strong>The hint points at a sticker that is not there.</strong> It shows watermelons; the board has none. New players look for them before their first move.</figcaption>
+  </figure>
+  <figure class="ba-shot">
+    <span class="ba-tag after">After · sketch of the fix</span>
+    <span class="ba-frame"><img src={fr.src} width={W} height={H} alt="" loading="lazy" />
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Sketch: the board dims except one fox pair, a hand drags one fox onto the other, and the hint reads Drag a fox onto its twin">
+        <defs><mask id="ba-hole"><rect width={W} height={H} fill="#fff" /><circle cx={a.x} cy={a.y} r={r} fill="#000" /><circle cx={b.x} cy={b.y} r={r} fill="#000" /></mask></defs>
+        <rect width={W} height={H} y="250" fill="#10160e" opacity=".62" mask="url(#ba-hole)" />
+        <circle cx={a.x} cy={a.y} r={r} fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 7" />
+        <circle cx={b.x} cy={b.y} r={r} fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 7" />
+        <path d={`M${a.x + 40} ${a.y + 22} Q ${(a.x + b.x) / 2 + 10} ${a.y - 40} ${b.x - 44} ${b.y - 18}`} fill="none" stroke="#ffd24a" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16" />
+        <path d={`M${b.x - 44} ${b.y - 18} l-26 -6 m26 6 l-8 24`} stroke="#ffd24a" stroke-width="7" stroke-linecap="round" fill="none" />
+        <g transform={`translate(${a.x + 22} ${a.y + 18})`}><circle r="26" fill="#fff" /><text y="11" text-anchor="middle" font-size="32">👆</text></g>
+        <rect x="104" y="146" width="356" height="86" rx="30" fill="#fff" stroke="#2c6fb7" stroke-width="5" />
+        <text x="282" y="200" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" font-weight="700" fill="#1d3b5c">Drag a fox onto its twin</text>
+      </svg>
+    </span>
+    <figcaption><strong>The hint uses what is on the board.</strong> Everything dims except one fox pair, a hand shows the drag, and the dim lifts after the first merge.</figcaption>
+  </figure>
+  <div class="ba-why">
+    <p class="eyebrow">WHY IT MATTERS</p>
+    <p>The first move decides whether a new player trusts your game. A hint that does not match the board costs seconds and confidence before the first win, which is exactly where first-session players drop.</p>
+    <p class="ba-note">Finding {f.n} of {s.findings.length} from the <a href="/packages/ftue-audit/sample/" data-track="sample_click" data-track-location="store_before_after">sample FTUE Audit</a>, made on Tropic Tumble, our own game. The FTUE Audit includes sketch markups like this for the top three fixes.</p>
+  </div>
+</div>
+<style>
+  .ba{display:grid;grid-template-columns:minmax(0,280px) minmax(0,280px) minmax(0,1fr);gap:28px;align-items:start}
+  .ba-shot{margin:0;display:grid;gap:12px}
+  .ba-tag{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:#f6d9cc;color:#7a2e12}
+  .ba-tag.after{background:#dfe8cf;color:#34461f}
+  .ba-frame{position:relative;display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  .ba-frame img{display:block;width:100%;height:auto}
+  .ba-frame svg{position:absolute;inset:0;width:100%;height:100%}
+  .ba-frame i{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#e2552b;color:#fff;font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+  .ba-shot figcaption{font-size:14px;line-height:1.55;color:var(--muted)}
+  .ba-shot figcaption strong{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+  .ba-why{align-self:center}
+  .ba-why p{font-size:16px;line-height:1.7}
+  .ba-note{font-size:13px !important;color:var(--muted)}
+  @media(max-width:900px){.ba{grid-template-columns:1fr 1fr;gap:16px}.ba-why{grid-column:1/-1}}
+  @media(max-width:480px){.ba-shot figcaption{font-size:13px}}
+</style>

@@ -1,34 +1,38 @@
 ---
 // One package on the store hub. Live packages link to their page and show the next start date;
 // the others are quoted through the contact form until they open in the store.
-// The outcome line leads; deliverables follow. Packages with a sample show its first annotated frame.
+// Order on the card: the business problem it solves, price and delivery, the buy button, then proof (sample) and
+// the invoice route. Packages with a sample show its first annotated frame.
 import { packageHref, storeApi, turnaround, usd, type StorePackage } from '../../utils/store';
 import { sampleFor } from '../../data/store-samples';
 const { p, featured = false } = Astro.props as { p: StorePackage; featured?: boolean };
+const x = p as StorePackage & { badge?: string; problem?: string; solves?: string[] };
 const sample = sampleFor(p.sku);
 const found = (n: number) => !!sample?.findings.some((f) => f.n === n);
 const preview = sample ? sample.frames[sample.cover] : undefined;
 const pins = preview ? preview.pins.filter((pin) => found(pin.n)) : [];
 const extras: Record<string, string> = { 'screen-review': 'Top five fixes, ranked', 'ftue-audit': 'Fix list, markups, call', 'ui-ux-audit': 'Scorecard, fix list, next scope' };
 ---
-<article class:list={['b-pkg', 'store-card', featured && 'featured']} id={`pkg-${p.sku}`} data-store-api={storeApi}>
-  {featured && <span class="b-flag">Most complete</span>}
-  {preview && (
-    <a class="store-card-preview" href={`${packageHref(p.sku)}sample/`} aria-label={`See a full sample ${p.name}`}>
-      <span class="store-card-shot" aria-hidden="true" style={`aspect-ratio:${preview.w}/${preview.h}`}><img src={preview.src} alt="" width={preview.w} height={preview.h} loading="lazy" />{pins.map((pin) => <i aria-hidden="true" style={`left:${pin.x}%;top:${pin.y}%`}>{pin.n}</i>)}</span>
-      <span><strong>{sample!.findings.length} findings</strong> in the sample<br />{extras[p.sku]}</span>
-    </a>
-  )}
-  <p class="store-card-outcome">{p.outcome}</p>
+<article class:list={['b-pkg', 'store-card', featured && 'featured']} id={`pkg-${p.sku}`} data-store-api={storeApi} data-pkg-view={p.live ? p.sku : undefined} data-pkg-price={p.usd}>
+  {x.badge && <span class="b-flag">{x.badge}</span>}
   <h3>{p.name}</h3>
-  <p class="b-price"><strong>{usd(p.usd)}</strong></p>
-  <p class="b-time">{turnaround(p)}</p>
+  <p class="b-price"><strong>{usd(p.usd)}</strong> <span class="store-card-fixed">fixed price</span></p>
+  <p class="b-time">Delivered in {turnaround(p)}</p>
+  {x.problem ? <p class="store-card-outcome">{x.problem}</p> : <p class="store-card-outcome">{p.outcome}</p>}
+  {x.solves && <><p class="store-card-label">Solves</p><ul class="store-card-solves">{x.solves.map((s) => <li>{s}</li>)}</ul></>}
+  <p class="store-card-label">You get</p>
   <ul>{p.includes.slice(0, 3).map((i) => <li>{i}</li>)}</ul>
   {p.live ? (
     <>
       <p class="store-card-avail" data-avail={p.sku}>Checking the next start date…</p>
-      <a class="button" href={packageHref(p.sku)} data-track="cta_click" data-track-location={`store_card_${p.sku}`}>{p.cta} <span>→</span></a>
-      {sample && <a class="store-card-sample" href={`${packageHref(p.sku)}sample/`} data-track="cta_click" data-track-location={`store_sample_${p.sku}`}>See a full sample</a>}
+      <a class="button" href={packageHref(p.sku)} data-track="cta_click" data-track-location={`store_card_${p.sku}`}>{p.cta}, {usd(p.usd)} <span>→</span></a>
+      {preview && (
+        <a class="store-card-preview" href={`${packageHref(p.sku)}sample/`} data-track="sample_click" data-track-location={`store_card_sample_${p.sku}`}>
+          <span class="store-card-shot" aria-hidden="true" style={`aspect-ratio:${preview.w}/${preview.h}`}><img src={preview.src} alt="" width={preview.w} height={preview.h} loading="lazy" />{pins.map((pin) => <i aria-hidden="true" style={`left:${pin.x}%;top:${pin.y}%`}>{pin.n}</i>)}</span>
+          <span><strong>Read the full sample {p.name}</strong><br />{sample!.findings.length} findings · {extras[p.sku]}</span>
+        </a>
+      )}
+      <a class="store-card-invoice" href={`/contact/?engagement=${p.sku}&payment=invoice#enquiry`} data-track="cta_click" data-track-location={`store_invoice_${p.sku}`}>Need an invoice or purchase order?</a>
     </>
   ) : (
     <>
@@ -38,14 +42,20 @@ const extras: Record<string, string> = { 'screen-review': 'Top five fixes, ranke
   )}
 </article>
 <style>
-  .store-card-outcome{font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px;color:var(--ink)}
-  .store-card-avail{font-size:13px;font-weight:600;margin:0 0 16px;min-height:2.8em}
-  .b-pkg .button{margin-top:auto;align-self:flex-start}
-  .store-card-sample{font-size:13px;margin-top:12px;color:inherit;text-decoration:underline;text-underline-offset:3px}
-  .store-card-preview{display:flex;gap:16px;align-items:center;margin:0 0 20px;padding:12px;border-radius:12px;background:rgba(255,255,255,.55);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;line-height:1.5}
+  .store-card h3{margin:0 0 6px}
+  .store-card .b-price{margin:0}
+  .store-card-fixed{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+  .store-card .b-time{margin:4px 0 16px}
+  .store-card-outcome{font-size:16px;line-height:1.45;font-weight:600;margin:0 0 14px;color:var(--ink)}
+  .store-card-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:4px 0 6px}
+  .store-card-solves{margin-bottom:14px}
+  .store-card-avail{font-size:13px;font-weight:600;margin:8px 0 14px;min-height:2.8em}
+  .b-pkg .button{margin-top:auto;align-self:stretch;justify-content:center;text-align:center}
+  .store-card-preview{display:flex;gap:14px;align-items:center;margin:16px 0 0;padding:10px;border-radius:12px;background:rgba(255,255,255,.55);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;line-height:1.45}
   .store-card-preview:hover{border-color:#647652}
-  .store-card-shot{position:relative;flex:none;width:72px;border-radius:8px;overflow:hidden}
+  .store-card-shot{position:relative;flex:none;width:56px;border-radius:8px;overflow:hidden}
   .store-card-shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
-  .store-card-shot i{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:#e2552b;color:#fff;font-size:9px;font-style:normal;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
-  .store-card-preview strong{font-size:15px}
+  .store-card-shot i{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#e2552b;color:#fff;font-size:8px;font-style:normal;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+  .store-card-preview strong{font-size:14px}
+  .store-card-invoice{display:block;font-size:13px;margin-top:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 </style>

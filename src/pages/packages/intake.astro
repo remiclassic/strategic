@@ -71,7 +71,7 @@ function show(order: Order) {
   fact('package', order.packageName);
   fact('start', longDate(order.start));
   fact('delivery', longDate(order.delivery));
-  fact('status', order.status === 'refunded' ? 'Refunded' : done ? 'Intake received' : 'Waiting for your intake');
+  fact('status', order.status === 'refunded' ? 'Refunded' : order.status === 'delivered' ? 'Delivered' : done ? 'Intake received' : 'Waiting for your intake');
   lede.textContent = order.status === 'refunded'
     ? 'This order was refunded. Reply to your confirmation email if that is a mistake.'
     : done

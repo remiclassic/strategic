@@ -8,6 +8,7 @@ import { confirmationEmail } from './email.js';
 import { handlePaid, listOrders } from './orders.js';
 import { buildSessionParams } from '../../api/services/checkout.js';
 import { cleanEnquiry } from '../../api/services/contact.js';
+import { EDITIONS, assertCanDownload, buildCourseSessionParams, deliveryEmail, fileName, findEdition, getCourseOrder, handleCoursePaid, handleCourseRefund, publicCourseOrder } from './course.js';
 
 const file = `.data/test-services-${process.pid}.json`;
 // Friday January 8, 2027, 10:00 in Montreal.
@@ -237,5 +238,59 @@ describe('delivery and the daily job', () => {
     }));
     expect(res.status).toBe(409);
     expect((await listOrders()).find((x) => x.id === 'cs_test_delivlock0000000001').status).toBe('delivered');
+  });
+});
+
+describe('GAME UX course', () => {
+  const session = (edition: string, id = 'cs_test_course000000000001') => ({
+    id, payment_status: 'paid', currency: 'usd', amount_total: 9900, payment_intent: `pi_${id}`,
+    metadata: { offer: 'course', edition }, customer_details: { email: 'buyer@example.com', name: 'Ada Buyer', address: { country: 'US' } },
+  });
+
+  it('builds a checkout for the edition price, never a client amount', () => {
+    const params = buildCourseSessionParams(findEdition('professional'));
+    expect(params.line_items[0].price_data).toMatchObject({ currency: 'usd', unit_amount: 9900, tax_behavior: 'exclusive' });
+    expect(params.line_items[0].price_data.product_data.name).toContain('Professional');
+    process.env.STRIPE_PRICE_USD_GAME_UX_STUDIO = 'price_course_studio';
+    expect(buildCourseSessionParams(findEdition('studio')).line_items).toEqual([{ price: 'price_course_studio', quantity: 1 }]);
+    delete process.env.STRIPE_PRICE_USD_GAME_UX_STUDIO;
+    expect(params.metadata).toEqual({ offer: 'course', edition: 'professional' });
+    expect(params.success_url).toContain('/game-ux-course/download/?session_id={CHECKOUT_SESSION_ID}');
+    expect(findEdition('free')).toBeNull();
+    expect(findEdition('constructor')).toBeNull();
+  });
+
+  it('creates one order per paid session and lists only that edition\'s files', async () => {
+    const order = await handleCoursePaid(session('essential'));
+    await handleCoursePaid(session('essential')); // webhook retry
+    expect((await getCourseOrder(order.id)).flags.paidEmails).toBe(true);
+    const pub = publicCourseOrder(order);
+    expect(pub.files.map((f) => f.key)).toEqual(['readme', 'masterclass', 'workbook', 'challenges', 'solutions']);
+    expect(pub.files[0].name).toBe('READ-ME-FIRST-Essential.txt');
+    expect(() => assertCanDownload(order, 'masterclass')).not.toThrow();
+    expect(() => assertCanDownload(order, 'tools')).toThrow('file_not_found');
+    expect(() => assertCanDownload(order, '__proto__')).toThrow('file_not_found');
+    expect(fileName('readme', 'studio')).toBe('READ-ME-FIRST-Studio.txt');
+  });
+
+  it('refuses unpaid sessions and other offers', async () => {
+    await expect(handleCoursePaid({ ...session('studio'), payment_status: 'unpaid' })).rejects.toThrow('not_paid');
+    await expect(handleCoursePaid({ ...session('studio'), metadata: { offer: 'services', edition: 'studio' } })).rejects.toThrow('wrong_offer');
+  });
+
+  it('emails a link to the download page', async () => {
+    const email = deliveryEmail(await handleCoursePaid(session('studio', 'cs_test_course000000000002')));
+    expect(email.subject).toContain('Studio');
+    expect(email.text).toContain('/game-ux-course/download/?session_id=cs_test_course000000000002');
+    expect(email.text).toContain('7 files');
+  });
+
+  it('a full refund closes the downloads', async () => {
+    const order = await handleCoursePaid(session('professional', 'cs_test_course000000000003'));
+    expect(await handleCourseRefund({ payment_intent: 'pi_unknown', refunded: true })).toBeNull();
+    const refunded = await handleCourseRefund({ payment_intent: order.paymentIntentId, refunded: true });
+    expect(refunded.status).toBe('refunded');
+    expect(publicCourseOrder(refunded).files).toEqual([]);
+    expect(() => assertCanDownload(refunded, 'masterclass')).toThrow('order_refunded');
   });
 });

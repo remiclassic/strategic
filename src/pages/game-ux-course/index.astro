@@ -1,6 +1,6 @@
 ---
 // Sales page for the GAME UX: Beyond the Screen course. Copy and editions live in src/data/game-ux-course.ts.
-// An edition without a checkout URL shows "get notified" and points at the free chapter form.
+// Buy buttons post to the store API (Stripe Checkout). Without the API they point at the free chapter form.
 import StudioLayout from '../../layouts/StudioLayout.astro';
 import Faq from '../../components/b/Faq.astro';
 import { breadcrumbSchema } from '../../utils/seo';
@@ -9,7 +9,7 @@ import { audience, challenges, compare, course, editions, modules, sloth } from 
 import '../../styles/boutique.css';
 
 const years = new Date().getFullYear() - 2006;
-const open = editions.some((e) => e.checkout);
+const open = Boolean(storeApi);
 const from = Math.min(...editions.map((e) => e.usd));
 const p = course.pages;
 const consent = 'Also send me occasional game UX tips and new packages from Strategic Sloth. Unsubscribe any time.';
@@ -28,12 +28,12 @@ const stats: [string, string][] = [
   ['1 framework', 'used from the first page to the last'],
 ];
 const faqs: [string, string][] = [
-  ['What format is the course?', 'PDF files you download after payment and keep. The masterclass, workbook, challenge files and solutions are separate PDFs so you can print the parts you write on. The Professional and Studio editions add the toolkit files, including a spreadsheet.'],
+  ['What format is the course?', 'PDF files you download right after payment and keep. The download link is also emailed to you, and it keeps working. The masterclass, workbook, challenge files and solutions are separate PDFs so you can print the parts you write on. The Professional and Studio editions add the toolkit files, including a spreadsheet.'],
   ['Do I need Figma, Unity or Unreal?', 'No. The course is software-agnostic. Every exercise can be done on paper. It teaches how to reason about a design, which applies in any tool or engine.'],
   ['Is it for beginners?', 'It is written for junior and mid-level game UI/UX designers, and for developers and game designers who do the UX work themselves. You do not need a design degree. You do need to have played and thought about games.'],
   ['How long does it take?', 'Reading the 20 chapters takes about a working week. Doing the exercises and the 12 challenges properly takes most people several weeks at a few hours a week. It is self-paced and yours to keep.'],
   ['Are the examples from real games?', 'The worked examples use six fictional games created for the course, with wireframes drawn for teaching. That is on purpose: you cannot look up the answer, so you practice the reasoning.'],
-  ['How do refunds work?', `If the course is not what you expected, ask within ${course.refundDays} days of purchase and you get your money back. Use the support details on your receipt.`],
+  ['How do refunds work?', `If the course is not what you expected, ask within ${course.refundDays} days of purchase and you get your money back. Reply to your order email or write from the contact page.`],
   ['Can my studio or school license it?', 'The Studio edition covers up to 10 people in one organization. For more seats, classroom use or an invoice, write from the contact page.'],
   ['Does it promise a job or better metrics?', 'No. It is an educational resource. What it changes depends on the work you do with it and on your game and players.'],
 ];
@@ -42,7 +42,7 @@ const courseSchema = {
   '@context': 'https://schema.org', '@type': 'Course', name: course.name, description: course.tagline, url: `${site}/game-ux-course/`,
   provider: { '@id': `${site}/#studio` }, inLanguage: 'en', educationalLevel: 'Intermediate',
   hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: 'PT30H' },
-  ...(open ? { offers: editions.filter((e) => e.checkout).map((e) => ({ '@type': 'Offer', name: `${e.name} edition`, price: String(e.usd), priceCurrency: 'USD', category: 'Paid', url: `${site}/game-ux-course/#editions` })) } : {}),
+  ...(open ? { offers: editions.map((e) => ({ '@type': 'Offer', name: `${e.name} edition`, price: String(e.usd), priceCurrency: 'USD', category: 'Paid', url: `${site}/game-ux-course/#editions` })) } : {}),
 };
 ---
 <StudioLayout title="GAME UX: Beyond the Screen | Game UI/UX Course | Strategic Sloth" description={`A practical game UI/UX course by a designer with ${years} years in games: 20 illustrated chapters, a workbook, 12 design challenges and the SLOTH Framework. Software-agnostic. Free chapter available.`} image="/media/game-ux-course/og.jpg" schema={[courseSchema, breadcrumbSchema([['Home', '/'], ['Learn', '/learn/'], ['GAME UX course', '/game-ux-course/']])]}>
@@ -98,8 +98,11 @@ const courseSchema = {
     {e.featured && <span class="gx-flag">Most complete for one person</span>}
     <h3>{e.name}</h3><p class="gx-price"><strong>{usd(e.usd)}</strong></p><p class="gx-for">{e.for}</p>
     <ul>{e.includes.map((x) => <li>{x}</li>)}</ul>
-    {e.checkout
-      ? <a class="button" href={e.checkout} target="_blank" rel="noopener noreferrer" data-track="checkout_click" data-track-product={`game-ux-${e.id}`} data-track-price={e.usd} data-track-location="course_editions">Get {e.name} · {usd(e.usd)} <span aria-hidden="true">↗</span></a>
+    {open
+      ? <form method="post" action={`${storeApi}/api/services/course-checkout`}>
+          <input type="hidden" name="edition" value={e.id} />
+          <button class="button" type="submit" data-track="checkout_click" data-track-product={`game-ux-${e.id}`} data-track-price={e.usd} data-track-location="course_editions">Get {e.name} · {usd(e.usd)} <span aria-hidden="true">→</span></button>
+        </form>
       : <a class="button ghost-soon" href="#sample" data-track="cta_click" data-track-location={`course_notify_${e.id}`}>Get notified when it opens <span aria-hidden="true">↓</span></a>}
   </article>)}</div>
   <p class="gx-note">Need more than 10 seats, classroom use, or an invoice? <a href="/contact/?topic=game-ux-course">Write to me</a>.</p>
@@ -218,6 +221,8 @@ form.addEventListener('submit', async (e) => {
   .gx-edition li{padding-left:22px;position:relative}
   .gx-edition li::before{content:'✓';position:absolute;left:0;color:#6b8053;font-weight:700}
   .gx-edition .button{margin-top:auto;justify-content:space-between}
+  .gx-edition form{margin-top:auto;display:grid}
+  .gx-edition form .button{width:100%;cursor:pointer;font:inherit;font-weight:700}
   .gx-edition .ghost-soon{background:transparent;color:var(--ink)}
   .gx-note{font-size:14px;color:var(--muted);margin-top:22px}
   .gx-sample{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;align-items:start}

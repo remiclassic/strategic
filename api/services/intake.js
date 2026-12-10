@@ -22,6 +22,8 @@ export async function PUT(request) {
     const body = await readBody(request, 60_000);
     const order = await orderForSession(sessionIdFrom(body.session_id));
     if (order.status === 'refunded') throw httpError(409, 'not_editable_refunded');
+    // A delivered order is finished: editing the intake would move it back to intake_complete and its card to Ready.
+    if (order.status === 'delivered') throw httpError(409, 'not_editable_delivered');
     const submit = Boolean(body.submit);
     order.intake = cleanIntake(order.sku, body.data, { complete: submit });
     if (order.intake.company && !order.company) order.company = order.intake.company;

@@ -161,7 +161,9 @@ export async function runDaily({ now = Date.now() } = {}) {
       if (day >= order.start) {
         const pkg = findPackage(order.sku);
         await release({ orderId: order.id }, { now });
-        const job = await commit(null, pkg, order.id, { now: now + DAY }); // start no earlier than the next business day
+        // Start no earlier than the next business day. Pass the real time as `now`: a shifted clock would treat
+        // other buyers' checkout holds as expired and drop them from the schedule.
+        const job = await commit(null, pkg, order.id, { now, notBefore: now + DAY });
         order.history.push({ at: new Date(now).toISOString(), moved: { from: order.start, to: job.start }, by: 'daily' });
         order.start = job.start;
         order.delivery = job.delivery;

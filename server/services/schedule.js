@@ -54,8 +54,8 @@ export function dailyHours(s = currentSettings(), queueSubscribers = 0) {
 const active = (jobs, now) => jobs.filter((j) => j.status === 'committed' || (j.status === 'held' && j.expiresAt > now));
 
 /** The slot the next buyer of `pkg` would get. */
-export function nextSlot(jobs, pkg, { now = Date.now(), daily = dailyHours() } = {}) {
-  const day = today(now);
+export function nextSlot(jobs, pkg, { now = Date.now(), notBefore = now, daily = dailyHours() } = {}) {
+  const day = today(Math.max(now, notBefore));
   const ends = active(jobs, now).map((j) => j.end);
   const cursor = ends.reduce((a, b) => (b > a ? b : a), day);
   const start = nextBusinessDay(cursor);
@@ -119,7 +119,7 @@ export function hold(pkg, { now = Date.now() } = {}) {
  * Turns a hold into a committed job. If the hold is gone (it expired), the order still gets the next slot:
  * a paid order is never refused, it may only start later.
  */
-export function commit(holdId, pkg, orderId, { now = Date.now() } = {}) {
+export function commit(holdId, pkg, orderId, { now = Date.now(), notBefore = now } = {}) {
   return withLock(async () => {
     const jobs = await loadJobs(now);
     const existing = jobs.find((j) => j.orderId === orderId);
@@ -130,7 +130,7 @@ export function commit(holdId, pkg, orderId, { now = Date.now() } = {}) {
       job.orderId = orderId;
       delete job.expiresAt;
     } else {
-      job = { id: randomUUID(), sku: pkg.sku, hours: pkg.loadHours, ...nextSlot(jobs, pkg, { now }), status: 'committed', orderId };
+      job = { id: randomUUID(), sku: pkg.sku, hours: pkg.loadHours, ...nextSlot(jobs, pkg, { now, notBefore }), status: 'committed', orderId };
       jobs.push(job);
     }
     await saveJobs(jobs);

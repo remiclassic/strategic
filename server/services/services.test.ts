@@ -206,4 +206,30 @@ describe('delivery and the daily job', () => {
     expect((await getOrder(o.id)).status).toBe('refunded');
     expect((await loadJobs(late)).some((j) => j.orderId === o.id)).toBe(false);
   });
+
+  it('moving a late intake keeps other buyers\' checkout holds', async () => {
+    const { runDaily } = await import('./delivery.js');
+    const o = await paid('cs_test_dailyhold00000000001', 'screen-review');
+    const onStart = Date.parse(`${o.start}T15:00:00Z`);
+    const other = await hold(review, { now: onStart }); // another buyer is in Checkout right now
+    expect((await runDaily({ now: onStart })).moved).toContain(o.id);
+    const jobs = await loadJobs(onStart);
+    expect(jobs.some((j) => j.id === other.id && j.status === 'held')).toBe(true);
+    const movedJob = jobs.find((j) => j.orderId === o.id);
+    expect(movedJob.start > o.start).toBe(true);
+    expect(movedJob.start > other.end).toBe(true);
+  });
+
+  it('a delivered order\'s intake can no longer be changed', async () => {
+    const { deliver } = await import('./delivery.js');
+    const { PUT } = await import('../../api/services/intake.js');
+    await paid('cs_test_delivlock0000000001', 'screen-review');
+    await deliver('cs_test_delivlock0000000001', { link: 'https://example.com/report', now: NOW });
+    const res = await PUT(new Request('http://localhost/api/services/intake', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'cs_test_delivlock0000000001', data: {}, submit: true }),
+    }));
+    expect(res.status).toBe(409);
+    expect((await listOrders()).find((x) => x.id === 'cs_test_delivlock0000000001').status).toBe('delivered');
+  });
 });

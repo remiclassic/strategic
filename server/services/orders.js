@@ -6,7 +6,7 @@ import { confirmationEmail, emailBuyer, emailOwner } from './email.js';
 import { createCard, trelloConfigured } from './trello.js';
 import { httpError } from '../autoreply/http.js';
 
-export const STATUSES = ['paid', 'intake_complete', 'refunded'];
+export const STATUSES = ['paid', 'intake_complete', 'delivered', 'refunded'];
 
 export const getOrder = (id) => store.getJSON(`order:${id}`);
 
@@ -128,4 +128,5 @@ export const publicOrder = (order) => ({
   delivery: order.delivery,
   intake: order.intake ?? {},
   submittedAt: order.submittedAt ?? null,
+  deliveredAt: order.deliveredAt ?? null,
 });

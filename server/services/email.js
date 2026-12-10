@@ -11,7 +11,7 @@ export const intakeUrl = (order) => `${siteUrl()}${intakePath}?session_id=${enco
 /** Optional own sender; otherwise the shared RESEND_FROM. */
 const from = () => env('RESEND_FROM_SERVICES');
 
-function render(lines) {
+export function render(lines) {
   const html = lines
     .map((l) => (typeof l === 'string'
       ? `<p style="margin:0 0 14px;font:15px/1.6 Arial,sans-serif;color:#1c241a">${esc(l)}</p>`

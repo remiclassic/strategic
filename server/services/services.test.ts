@@ -158,3 +158,52 @@ describe('checklist lead', () => {
     expect(checklistEmail({ name: 'Sam' }, 'https://x/ux-checklist/full/').text).toContain('https://x/ux-checklist/full/');
   });
 });
+
+describe('delivery and the daily job', () => {
+  const paid = async (id, sku = 'ui-ux-audit') => {
+    const pkg = findPackage(sku);
+    const h = await hold(pkg, { now: NOW });
+    return handlePaid({
+      id, status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: pkg.usd * 100,
+      metadata: { offer: 'services', sku, hold_id: h.id },
+      customer_details: { email: 'sam@example.com', name: 'Sam Lee', address: { country: 'US' } }, custom_fields: [],
+    }, { now: NOW });
+  };
+
+  it('delivers once, with a credit code toward the next package', async () => {
+    const { deliver, deliveryEmail } = await import('./delivery.js');
+    await paid('cs_test_deliver00000000001');
+    const order = await deliver('cs_test_deliver00000000001', { link: 'https://example.com/report', now: NOW });
+    expect(order.status).toBe('delivered');
+    expect(order.credit).toMatchObject({ usd: 2900, next: 'flow-redesign', stripe: false });
+    expect(order.credit.code).toMatch(/^SLOTH-[0-9A-F]{8}$/);
+    const again = await deliver('cs_test_deliver00000000001', { now: NOW });
+    expect(again.credit.code).toBe(order.credit.code);
+    const email = deliveryEmail(order, { link: 'https://example.com/report' });
+    expect(email.text).toContain(order.credit.code);
+    expect(email.text).toContain('Flow Redesign');
+    await expect(deliver('cs_test_deliver00000000001', { link: 'http://insecure' })).resolves.toBeTruthy();
+  });
+
+  it('reminds before the start, moves a late intake, refunds after 21 days', async () => {
+    const { runDaily } = await import('./delivery.js');
+    const { getOrder, saveOrder } = await import('./orders.js');
+    const o = await paid('cs_test_daily0000000000001', 'screen-review');
+    // Two business days before the start: one reminder, not two.
+    const before = Date.parse(`${o.start}T15:00:00Z`) - 2 * 864e5;
+    expect((await runDaily({ now: before })).reminded).toContain(o.id);
+    expect((await runDaily({ now: before })).reminded).not.toContain(o.id);
+    // On the start date with no intake: moved to a later slot.
+    const onStart = Date.parse(`${o.start}T15:00:00Z`);
+    expect((await runDaily({ now: onStart })).moved).toContain(o.id);
+    const moved = await getOrder(o.id);
+    expect(moved.start > o.start).toBe(true);
+    // 21 days after payment: refunded and the slot released.
+    moved.paymentIntentId = null;
+    await saveOrder(moved);
+    const late = NOW + 21 * 864e5;
+    expect((await runDaily({ now: late })).refunded).toContain(o.id);
+    expect((await getOrder(o.id)).status).toBe('refunded');
+    expect((await loadJobs(late)).some((j) => j.orderId === o.id)).toBe(false);
+  });
+});

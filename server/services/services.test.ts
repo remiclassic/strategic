@@ -148,3 +148,13 @@ describe('closed days', () => {
     expect(businessDaysBetween('2026-12-23', '2026-12-28')).toBe(2);
   });
 });
+
+describe('checklist lead', () => {
+  it('validates the email and keeps tips consent off unless ticked', async () => {
+    const { cleanLead, checklistEmail } = await import('../../api/services/lead.js');
+    expect(() => cleanLead({ email: 'nope' })).toThrow();
+    expect(cleanLead({ email: 'a@b.co' }).tips).toBe(false);
+    expect(cleanLead({ email: 'a@b.co', tips: true }).tips).toBe(true);
+    expect(checklistEmail({ name: 'Sam' }, 'https://x/ux-checklist/full/').text).toContain('https://x/ux-checklist/full/');
+  });
+});

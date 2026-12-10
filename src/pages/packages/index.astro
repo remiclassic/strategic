@@ -106,6 +106,8 @@ const faqs: [string, string][] = [
   })}</div>
 </section>
 
+<section class="container store-free"><a href="/ux-checklist/" data-track="cta_click" data-track-location="store_free_checklist"><span class="eyebrow">NOT READY TO BUY?</span><strong>Get the free Game UX Launch Checklist</strong><span>50 checks to run on your own build. Printable.</span><b>→</b></a></section>
+
 <section class="b-sage b-section tight" id="start"><div class="container">
   <div class="b-head"><div><p class="eyebrow">START SMALL</p><h2>Find out<br><em>what to fix first.</em></h2></div><p>Each audit fee is credited if you move on to the next package within {storeCatalog.creditDays} days. Every audit has a full sample you can read before you buy.</p></div>
   <div class="b-packages store-grid">{starters.map((p) => <StoreCard p={p} featured={p.sku === 'ui-ux-audit'} />)}</div>
@@ -230,6 +232,12 @@ const faqs: [string, string][] = [
   .store-final .store-hero-cta{justify-content:center}
   .store-final .ghost-light{background:transparent;border:1px solid currentColor}
   .store-final .store-trust{color:inherit;opacity:.7}
+  .store-free{padding-bottom:40px}
+  .store-free a{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:18px 22px;border:1px dashed #647652;border-radius:12px;color:inherit;text-decoration:none}
+  .store-free a:hover{background:#f0f2e8}
+  .store-free strong{font-size:18px}
+  .store-free span:not(.eyebrow){color:var(--muted);font-size:14px}
+  .store-free b{margin-left:auto;font-size:20px}
   .store-familiar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .store-familiar a{display:grid;gap:8px;align-content:start;padding:20px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;line-height:1.5}
   .store-familiar a:hover{border-color:#647652}

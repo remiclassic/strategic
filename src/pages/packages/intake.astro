@@ -74,9 +74,12 @@ function show(order: Order) {
   fact('status', order.status === 'refunded' ? 'Refunded' : order.status === 'delivered' ? 'Delivered' : done ? 'Intake received' : 'Waiting for your intake');
   lede.textContent = order.status === 'refunded'
     ? 'This order was refunded. Reply to your confirmation email if that is a mistake.'
+    : order.status === 'delivered'
+      ? 'This order is delivered, so the intake is closed. Reply to your delivery email with any questions.'
     : done
       ? 'Your intake is in and your dates hold. You can still update your answers below.'
       : `I start on ${longDate(order.start)} once your intake is in. It takes about 10 minutes.`;
+  if (order.status === 'delivered') { form.hidden = true; return; }
   if (order.status === 'refunded') return;
   trackPurchaseOnce(order);
   const type = intakeTypes[order.sku];

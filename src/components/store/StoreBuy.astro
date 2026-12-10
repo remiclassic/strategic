@@ -1,0 +1,49 @@
+---
+// Buy box for one package: live start date, the Buy form and a hidden waitlist form.
+// Without an API origin (a static build with no functions), it falls back to the contact form.
+import { storeApi, usd, type StorePackage } from '../../utils/store';
+const { p } = Astro.props as { p: StorePackage };
+const contactHref = `/contact/?engagement=${p.sku}#enquiry`;
+---
+<div class="store-buy" data-store-api={storeApi}>
+  <p class="store-price"><strong>{usd(p.usd)}</strong> <span>before tax</span></p>
+  <p class="store-avail" data-avail={p.sku} aria-live="polite">Checking the next start date…</p>
+  {storeApi ? (
+    <>
+      <form data-buy={p.sku} class="store-form">
+        <label class="store-check"><input type="checkbox" name="business" required /> <span>I am buying for a business.</span></label>
+        <label class="store-check"><input type="checkbox" name="terms" required /> <span>I accept the <a href="/legal/services-terms/" target="_blank" rel="noopener">services terms and refund policy</a>.</span></label>
+        <button class="button" type="submit">Buy for {usd(p.usd)} <span aria-hidden="true">↗</span></button>
+        <p class="store-help">NDA available · You own the deliverables · Fixed scope.<br />Secure checkout by Stripe. Taxes added where they apply. Buyers in Canada: <a href={contactHref}>ask for an invoice</a> for now.</p>
+        <p class="store-status" data-buy-status role="status" aria-live="polite"></p>
+      </form>
+      <form data-waitlist={p.sku} class="store-form" hidden>
+        <label class="store-field">Email for the waitlist<input type="email" name="email" required maxlength="254" autocomplete="email" /></label>
+        <button class="button" type="submit">Join the waitlist <span aria-hidden="true">↗</span></button>
+        <p class="store-status" data-buy-status role="status" aria-live="polite"></p>
+      </form>
+    </>
+  ) : (
+    <a class="button" href={contactHref} data-track="cta_click" data-track-location={`store_${p.sku}`}>Start with this <span aria-hidden="true">↗</span></a>
+  )}
+</div>
+<script>import '../../utils/store-client';</script>
+<style>
+  .store-buy{padding:28px;border:2px solid var(--ink);border-radius:var(--b-radius,12px);background:#fbfaf5}
+  .store-price{display:flex;align-items:baseline;gap:10px;font-family:Manrope,sans-serif}
+  .store-price strong{font-size:44px;font-weight:600;letter-spacing:-.05em;line-height:1}
+  .store-price span{font-size:13px;color:var(--muted)}
+  .store-avail{margin:12px 0 20px;font-size:14px;font-weight:600}
+  .store-form{display:grid;gap:12px}
+  .store-form[hidden]{display:none}
+  .store-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5}
+  .store-check input{margin-top:4px;width:18px;height:18px;flex:none}
+  .store-check a{text-decoration:underline;text-underline-offset:3px}
+  .store-field{display:grid;gap:8px;font-size:13px;font-weight:600}
+  .store-field input{border:1px solid #aeb9a2;border-radius:7px;padding:12px 14px;font:inherit;font-size:16px;font-weight:400;background:var(--paper)}
+  .store-form .button{justify-self:start;margin-top:4px}
+  .store-form .button:disabled{opacity:.5;cursor:wait}
+  .store-help{font-size:12px;color:var(--muted);line-height:1.6}
+  .store-help a{text-decoration:underline}
+  .store-status{font-size:13px;min-height:1em}
+</style>

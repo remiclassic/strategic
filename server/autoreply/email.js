@@ -4,7 +4,7 @@ import { env, onboardingPath, siteUrl } from './config.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export async function sendEmail({ to, subject, html, text, replyTo }) {
+export async function sendEmail({ to, subject, html, text, replyTo, from }) {
   const key = env('RESEND_API_KEY');
   if (!key || !to) {
     console.info(`[autoreply] email skipped (${key ? 'no recipient' : 'no RESEND_API_KEY'}): ${subject} -> ${to}`);
@@ -14,7 +14,7 @@ export async function sendEmail({ to, subject, html, text, replyTo }) {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: env('RESEND_FROM', 'Strategic Sloth <hola@strategicsloth.com>'),
+      from: from ?? env('RESEND_FROM', 'Strategic Sloth <hola@strategicsloth.com>'),
       to: Array.isArray(to) ? to : [to],
       subject,
       html,

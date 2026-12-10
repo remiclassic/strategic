@@ -5,7 +5,7 @@ const { contact = false } = Astro.props;
 const briefs = {
  review:{subject:'UI & UX audit',message:'Project or product:\nKey screens or flows:\nCurrent challenge:\nPlatform or engine:\nTarget timing:\nBudget range:\n'},
  prototype:{subject:'Vertical slice',message:'Project or product:\nJourney to design and build:\nUsers and platform:\nWhat exists today:\nTarget timing:\nBudget range:\n'},
- partner:{subject:'Embedded UI partner',message:'Project or product:\nDesign and implementation needs:\nPlatform or engine:\nTeam and current stage:\nTarget timing:\nBudget range:\n'},
+ partner:{subject:'Dedicated designer',message:'Project or product:\nDesign and implementation needs:\nPlatform or engine:\nTeam and current stage:\nTarget timing:\nBudget range:\n'},
 };
 const options = offers.map(o => ({ ...o, ...briefs[o.id] }));
 ---

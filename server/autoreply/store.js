@@ -95,3 +95,24 @@ export const listOrderIds = () => cmd('ZRANGE', PREFIX + 'orders', '0', '-1', 'R
 export const indexDraft = (id, at) => cmd('ZADD', PREFIX + 'drafts', String(at), id);
 export const unindexDraft = (id) => cmd('ZREM', PREFIX + 'drafts', id);
 export const listDraftIds = () => cmd('ZRANGE', PREFIX + 'drafts', '0', '-1', 'REV');
+
+/** The same store under another key prefix, for other offers (the services store uses 'svc:'). */
+export function scoped(prefix) {
+  const k = (key) => prefix + key;
+  return {
+    getJSON: async (key) => { const raw = await cmd('GET', k(key)); return raw ? JSON.parse(raw) : null; },
+    setJSON: (key, value, ttlSeconds) =>
+      ttlSeconds ? cmd('SET', k(key), JSON.stringify(value), 'EX', String(ttlSeconds)) : cmd('SET', k(key), JSON.stringify(value)),
+    del: (key) => cmd('DEL', k(key)),
+    /** True the first time a key is claimed within ttlSeconds. Also used as a short lock. */
+    claimOnce: async (key, ttlSeconds) => (await cmd('SET', k(key), '1', 'NX', 'EX', String(ttlSeconds))) === 'OK',
+    hit: async (key, ttlSeconds) => {
+      const n = await cmd('INCR', k(key));
+      if (n === 1) await cmd('EXPIRE', k(key), String(ttlSeconds));
+      return n;
+    },
+    index: (set, id, at) => cmd('ZADD', k(set), String(at), id),
+    /** Newest first. */
+    list: (set) => cmd('ZRANGE', k(set), '0', '-1', 'REV'),
+  };
+}

@@ -1,0 +1,150 @@
+// @vitest-environment node
+import { rmSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addBusinessDays, availability, businessDaysBetween, commit, dailyHours, hold, loadJobs, nextSlot, release } from './schedule.js';
+import { catalog, findPackage, store } from './config.js';
+import { cleanIntake } from './intake.js';
+import { confirmationEmail } from './email.js';
+import { handlePaid, listOrders } from './orders.js';
+import { buildSessionParams } from '../../api/services/checkout.js';
+import { cleanEnquiry } from '../../api/services/contact.js';
+
+const file = `.data/test-services-${process.pid}.json`;
+// Friday January 8, 2027, 10:00 in Montreal.
+const NOW = Date.parse('2027-01-08T15:00:00Z');
+const audit = findPackage('ui-ux-audit');
+const review = findPackage('screen-review');
+const kit = { ...findPackage('ui-kit-sprint'), live: true };
+const s = { paused: false, retainer: 'none', hoursPerWeek: 20 };
+
+beforeAll(() => {
+  process.env.AUTOREPLY_DEV_STORE = file;
+  for (const p of catalog.packages) process.env[`STRIPE_PRICE_USD_${p.sku.toUpperCase().replace(/-/g, '_')}`] = `price_usd_${p.sku}`;
+});
+beforeEach(async () => { await store.del('schedule'); });
+afterAll(() => rmSync(file, { force: true }));
+
+describe('business days', () => {
+  it('skips weekends', () => {
+    expect(addBusinessDays('2027-01-08', 1)).toBe('2027-01-11');
+    expect(addBusinessDays('2027-01-09', 0)).toBe('2027-01-11');
+    expect(businessDaysBetween('2027-01-08', '2027-01-15')).toBe(5);
+  });
+  it('retainers and queue subscribers take package hours', () => {
+    expect(dailyHours(s)).toBe(4);
+    expect(dailyHours({ ...s, retainer: 'half' })).toBe(2);
+    expect(dailyHours({ ...s, retainer: 'full' })).toBe(0);
+    expect(dailyHours(s, 1)).toBeCloseTo(2.4);
+  });
+});
+
+describe('schedule', () => {
+  it('an empty schedule starts the next business day; the audit delivers in 7 business days', () => {
+    expect(nextSlot([], audit, { now: NOW, daily: 4 })).toEqual({ start: '2027-01-11', end: '2027-01-15', delivery: '2027-01-19' });
+  });
+  it('the 50 hour UI Kit Sprint fits (v1 capped open load at 40 hours)', () => {
+    const slot = availability([], kit, { now: NOW, s });
+    expect(slot.available).toBe(true);
+    expect(slot.end <= slot.delivery).toBe(true);
+  });
+  it('jobs run one after another', () => {
+    const jobs = [{ id: 'a', status: 'committed', start: '2027-01-11', end: '2027-01-15' }];
+    expect(nextSlot(jobs, review, { now: NOW, daily: 4 }).start).toBe('2027-01-18');
+  });
+  it('expired holds are ignored', () => {
+    const jobs = [{ id: 'a', status: 'held', start: '2027-01-11', end: '2027-01-29', expiresAt: NOW - 1 }];
+    expect(nextSlot(jobs, review, { now: NOW, daily: 4 }).start).toBe('2027-01-11');
+  });
+  it('shows the waitlist past 15 business days, when paused, or under 1 hour a day', () => {
+    const jobs = [{ id: 'a', status: 'committed', start: '2027-01-11', end: '2027-02-05' }];
+    expect(availability(jobs, review, { now: NOW, s })).toMatchObject({ available: false, reason: 'full' });
+    expect(availability([], review, { now: NOW, s: { ...s, paused: true } })).toMatchObject({ available: false, reason: 'paused' });
+    expect(availability([], review, { now: NOW, s: { ...s, retainer: 'full' } })).toMatchObject({ available: false, reason: 'full' });
+    expect(availability([], findPackage('flow-redesign'), { now: NOW, s })).toMatchObject({ available: false, reason: 'not_live' });
+  });
+  it('two buyers at once get different slots', async () => {
+    const [a, b] = await Promise.all([hold(review, { now: NOW }), hold(review, { now: NOW })]);
+    expect(a.start).not.toBe(b.start);
+    expect((await loadJobs(NOW)).length).toBe(2);
+  });
+  it('commit keeps the held dates; release frees the slot', async () => {
+    const h = await hold(audit, { now: NOW });
+    const job = await commit(h.id, audit, 'cs_test_order1', { now: NOW + 60e3 });
+    expect(job).toMatchObject({ start: h.start, delivery: h.delivery, status: 'committed' });
+    expect(await commit(h.id, audit, 'cs_test_order1', { now: NOW + 120e3 })).toMatchObject({ id: job.id });
+    expect(await release({ orderId: 'cs_test_order1' }, { now: NOW })).toBe(1);
+    expect(await loadJobs(NOW)).toEqual([]);
+  });
+  it('a paid order whose hold expired still gets the next slot', async () => {
+    const job = await commit('gone', review, 'cs_test_order2', { now: NOW });
+    expect(job).toMatchObject({ status: 'committed', start: '2027-01-11' });
+  });
+});
+
+describe('checkout session', () => {
+  const job = { id: 'hold-1', start: '2027-01-11', delivery: '2027-01-19' };
+  const build = () => buildSessionParams({ pkg: audit, currency: 'usd', job, now: NOW });
+  it('is a one-off payment with payment-only settings and a 31 minute expiry', () => {
+    const params = build();
+    expect(params.mode).toBe('payment');
+    expect(params.customer_creation).toBe('always');
+    expect(params.invoice_creation.enabled).toBe(true);
+    expect(params).not.toHaveProperty('subscription_data');
+    expect(params.expires_at).toBe(Math.floor(NOW / 1000) + 31 * 60);
+  });
+  it('takes the price from the server and carries the hold', () => {
+    const params = build();
+    expect(params.line_items).toEqual([{ price: 'price_usd_ui-ux-audit', quantity: 1 }]);
+    expect(params.metadata).toMatchObject({ offer: 'services', sku: 'ui-ux-audit', hold_id: 'hold-1' });
+    expect(params.success_url).toContain('/packages/intake/?session_id={CHECKOUT_SESSION_ID}');
+    expect(params.automatic_tax.enabled).toBe(true);
+  });
+});
+
+describe('paid order', () => {
+  const session = (holdId) => ({
+    id: 'cs_test_paidorder000000001', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 290000,
+    metadata: { offer: 'services', sku: 'ui-ux-audit', hold_id: holdId },
+    customer_details: { email: 'sam@example.com', name: 'Sam Lee', address: { country: 'US' } },
+    custom_fields: [{ key: 'company', text: { value: 'Test Studio' } }], payment_intent: 'pi_test_1',
+  });
+  it('is created once with the held dates, however many times the webhook fires', async () => {
+    const h = await hold(audit, { now: NOW });
+    const first = await handlePaid(session(h.id), { now: NOW });
+    const again = await handlePaid(session(h.id), { now: NOW });
+    expect(first).toMatchObject({ status: 'paid', start: h.start, delivery: h.delivery, company: 'Test Studio', packageName: 'UI & UX Audit' });
+    expect(again.start).toBe(first.start);
+    expect((await listOrders()).filter((o) => o.id === first.id)).toHaveLength(1);
+    expect((await loadJobs(NOW)).filter((j) => j.orderId === first.id)).toHaveLength(1);
+  });
+  it('confirmation email names the dates', () => {
+    const email = confirmationEmail({ id: 'cs_test_x', packageName: 'UI & UX Audit', contactName: 'Sam Lee', start: '2027-01-11', delivery: '2027-01-19' });
+    expect(email.subject).toBe('Your UI & UX Audit is booked');
+    expect(email.text).toContain('Monday, January 11');
+    expect(email.text).toContain('Tuesday, January 19');
+    expect(email.text).toContain('Hi Sam,');
+  });
+});
+
+describe('intake and contact', () => {
+  it('keeps only known fields and requires the required ones on submit', () => {
+    const clean = cleanIntake('ui-ux-audit', { name: ' Sam ', aiUse: 'nope', nda: 'on', evil: 'x' });
+    expect(clean).toMatchObject({ name: 'Sam', aiUse: '', nda: true });
+    expect(clean).not.toHaveProperty('evil');
+    expect(clean).toHaveProperty('build');
+    expect(() => cleanIntake('ui-ux-audit', { name: 'Sam' }, { complete: true })).toThrow('missing_fields');
+  });
+  it('checks an enquiry', () => {
+    expect(cleanEnquiry({ name: 'A', email: 'a@b.co', message: 'Hi' })).toMatchObject({ budget: 'To discuss' });
+    expect(() => cleanEnquiry({ name: 'A', email: 'nope', message: 'Hi' })).toThrow('invalid_enquiry');
+  });
+});
+
+describe('closed days', () => {
+  it('skips holidays such as Christmas Day', async () => {
+    const { addBusinessDays, businessDaysBetween } = await import('./schedule.js');
+    expect(addBusinessDays('2026-12-24', 1)).toBe('2026-12-28');
+    expect(addBusinessDays('2026-12-25', 0)).toBe('2026-12-28');
+    expect(businessDaysBetween('2026-12-23', '2026-12-28')).toBe(2);
+  });
+});

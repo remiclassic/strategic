@@ -10,14 +10,20 @@ export const RESPONSE_TIME = 'within one business day';
 export type Package = {
   id: string; name: string; price: string; unit?: string; from?: boolean; time: string; lines: string[];
   summary: string; includes: string[]; bestFor: string; engagement: string; featured?: boolean;
+  /** Store page slug when the package can be bought online (src/data/store.json). */
+  store?: string;
 };
 
 export const packages: Package[] = [
-  { id: 'review', name: 'Screen review', price: '$490', time: '48 hours', lines: ['game-ui', 'apps', 'web-training'], engagement: 'review',
+  { id: 'review', name: 'Screen review', price: '$490', time: '2 business days', lines: ['game-ui', 'apps', 'web-training'], engagement: 'review', store: 'screen-review',
     summary: 'One screen or one flow, reviewed by a senior designer on video.',
     includes: ['15–20 minute recorded walkthrough', 'Annotated frames for every issue', 'Top five fixes, ranked'],
     bestFor: 'A quick, low-risk second opinion before you commit to more.' },
-  { id: 'audit', name: 'UI & UX audit', price: '$2,900', time: 'About 1 week', lines: ['game-ui', 'apps', 'web-training'], engagement: 'review', featured: true,
+  { id: 'ftue', name: 'FTUE audit', price: '$1,490', time: '4 business days', lines: ['game-ui'], engagement: 'review', store: 'ftue-audit',
+    summary: 'The first 10 to 15 minutes of your game: where new players hesitate, and what to cut, move or teach later.',
+    includes: ['Up to 3 flows recorded with voice-over', 'Fix list ranked by player impact and effort', 'Sketch markups for the top 3 fixes', '30-minute call'],
+    bestFor: 'Games losing players in the first session.' },
+  { id: 'audit', name: 'UI & UX audit', price: '$2,900', time: '7 business days', lines: ['game-ui', 'apps', 'web-training'], engagement: 'review', featured: true, store: 'ui-ux-audit',
     summary: 'A hands-on review of your build or designs: hierarchy, navigation, feedback, readability, input and accessibility.',
     includes: ['Annotated screens and recordings', 'Fix list ranked by impact and cost', '60-minute findings call', 'A recommended next scope'],
     bestFor: 'Teams with a live build or a redesign who need to know what to fix first.' },
@@ -29,9 +35,9 @@ export const packages: Package[] = [
     summary: 'The whole visual language: style frames, a component library with every state, and the key screens.',
     includes: ['Look development on real screens', 'Component library with all states', 'Front end, HUD, store and settings', 'Specs, assets and implementation support'],
     bestFor: 'A new game, or a redesign that has to hold up at screen two hundred.' },
-  { id: 'partner', name: 'Embedded UI partner', price: '$6,500', unit: '/ month', time: 'Monthly', lines: ['game-ui', 'apps', 'games'], engagement: 'partner',
-    summary: 'A senior UI lead in your team: design, motion and implementation, in your tools and your sprints. Half-time $6,500 / month, full-time $12,500 / month.',
-    includes: ['Half-time $6,500 or full-time $12,500 per month', 'Works in your repository and sprints', 'Weekly demos', 'Source, docs and handover included'],
+  { id: 'partner', name: 'Dedicated designer', price: '$6,500', unit: '/ month', time: 'Monthly, booked by call', lines: ['game-ui', 'apps', 'games'], engagement: 'partner',
+    summary: 'A senior game and product UI and UX designer in your team: design, UX and implementation, in your tools and your sprints. Half-time $6,500 / month, full-time $12,500 / month.',
+    includes: ['Half-time $6,500 (month to month) or full-time $12,500 per month (3-month minimum)', 'Works in your repository and sprints', 'Weekly demos', 'Source, docs and handover included'],
     bestFor: 'Production teams without a dedicated UI designer or UI engineer.' },
   { id: 'website', name: 'Website', price: '$7,500', from: true, time: '3–4 weeks', lines: ['web-training'], engagement: 'website',
     summary: 'A marketing or product site, designed and built as components, with performance and accessibility checked.',
@@ -216,7 +222,7 @@ export const priceDrivers: [string, string][] = [
 
 export const pricingFaq: [string, string][] = [
   ['What does “from” mean?', 'It is the price of the smallest typical scope. After a short call we send a written scope with a fixed price, so you know the total before anything starts.'],
-  ['How do payments work?', 'Packages are billed in milestones agreed in the written scope. Monthly partnerships are billed monthly.'],
+  ['How do payments work?', 'Fixed packages (the screen review, FTUE audit and UI & UX audit) are paid in full at checkout. Larger packages are billed in milestones agreed in the written scope. The dedicated designer is billed monthly in advance.'],
   ['Who does the work?', 'Remi Couture leads every project personally. Trusted engineers, artists and producers join under the same lead when the scope needs them.'],
   ['Do you only work on games?', 'No. Games are the deepest part of the practice, and the same team designs and builds apps, websites and training products.'],
   ['Will you sign an NDA?', 'Yes. Send yours with your first message, or ask for ours.'],

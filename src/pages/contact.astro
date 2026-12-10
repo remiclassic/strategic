@@ -2,7 +2,9 @@
 import StudioLayout from "../layouts/StudioLayout.astro";
 import { packages, RESPONSE_TIME, DAY_RATE } from '../data/studio';
 import '../styles/boutique.css';
-const contactEndpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT || "";
+const servicesApi = ((import.meta.env.PUBLIC_SERVICES_API ?? import.meta.env.PUBLIC_AUTOREPLY_API ?? "") as string).replace(/\/$/, "");
+// A custom receiver wins; otherwise the store API's contact function; otherwise the email-draft fallback.
+const contactEndpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT || (servicesApi ? `${servicesApi}/api/services/contact` : "");
 ---
 <StudioLayout title="Hire a Game UI/UX Designer: Start a Project | Strategic Sloth" description="Send a screen, a flow or a build. Get a reply with where to start, a written scope and a fixed price. NDA on request.">
 <section class="b-intro container"><p class="eyebrow">START A PROJECT</p><h1>Tell us what <em>you’re building.</em></h1><p class="lede">Send a screen, a build or an idea. Remi replies personally {RESPONSE_TIME} with a suggested first step and a price. Every project starts with a written scope.</p>
@@ -48,12 +50,13 @@ if (enquiry) {
   const data = Object.fromEntries(new FormData(enquiry));
   if (data.website) return;
   const endpoint = enquiry.dataset.endpoint;
-  if (!endpoint) {
+  const emailDraft = (prefix = '') => {
    const body = ['Name: '+data.name, 'Email: '+data.email, 'Project: '+data.projectType, 'Budget: '+(data.budget || 'To discuss'), 'Timeline: '+data.timeline, '', data.message].join('\n');
    location.href = 'mailto:privacy@strategicsloth.com?subject='+encodeURIComponent('[StrategicSloth] '+data.projectType)+'&body='+encodeURIComponent(body);
-   status.textContent = 'Your email draft is ready. Please review and send it in your email app. If no app opens, copy your details and email privacy@strategicsloth.com.';
-   trackStudioEvent('enquiry_email_handoff', { location: 'contact' }); return;
-  }
+   status.textContent = prefix + 'Your email draft is ready. Please review and send it in your email app. If no app opens, copy your details and email privacy@strategicsloth.com.';
+   trackStudioEvent('enquiry_email_handoff', { location: 'contact' });
+  };
+  if (!endpoint) { emailDraft(); return; }
   submit.disabled = true; status.textContent = 'Sending your enquiry…';
   try {
    const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ ...data, subject: '[StrategicSloth] '+data.projectType }) });
@@ -61,7 +64,7 @@ if (enquiry) {
    status.textContent = 'Thank you. Your enquiry has been received. We’ll reply to the email address you provided.';
    trackStudioEvent('enquiry_submit', { location: 'contact', project_type: String(data.projectType) });
    enquiry.reset(); started = false;
-  } catch { status.textContent = 'Your enquiry could not be sent. Your details are still here. Please try again or email privacy@strategicsloth.com.'; }
+  } catch { emailDraft('Direct sending is not available right now, so your details went into an email instead. '); }
   finally { submit.disabled = false; }
  });
 }

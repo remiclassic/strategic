@@ -10,5 +10,7 @@ const { p, featured = p.featured } = Astro.props as { p: Package; featured?: boo
   <p>{p.summary}</p>
   <ul>{p.includes.map(i => <li>{i}</li>)}</ul>
   <p class="b-best"><strong>Best for:</strong> {p.bestFor}</p>
-  <a class="button" href={`/contact/?engagement=${p.id}#enquiry`} data-track="cta_click" data-track-location={`package_${p.id}`}>Start with this <span>↗</span></a>
+  {p.store
+    ? <a class="button" href={`/packages/${p.store}/`} data-track="cta_click" data-track-location={`package_${p.id}`}>Buy online <span>→</span></a>
+    : <a class="button" href={`/contact/?engagement=${p.id}#enquiry`} data-track="cta_click" data-track-location={`package_${p.id}`}>Start with this <span>↗</span></a>}
 </article>

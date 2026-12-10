@@ -1,0 +1,152 @@
+---
+// Post-payment intake. Stripe redirects here with ?session_id=cs_...; the confirmation email links here too.
+// Not indexed and left out of the sitemap.
+import StudioLayout from '../../layouts/StudioLayout.astro';
+import forms from '../../data/store-intake.json';
+import { storeApi } from '../../utils/store';
+import '../../styles/boutique.css';
+
+type Field = { id: string; label: string; type: string; required?: boolean; help?: string; options?: string[][] };
+const groups: [string, Field[]][] = [['common', forms.common as Field[]], ['audit', forms.audit as Field[]], ['design', forms.design as Field[]]];
+---
+<StudioLayout title="Your intake | Strategic Sloth" description="Tell me about your build so I can start on the confirmed date." noindex>
+<section class="b-intro container" data-store-api={storeApi}>
+  <p class="eyebrow">YOUR ORDER</p>
+  <h1 data-intake-title>Thanks for <em>your order.</em></h1>
+  <p class="lede" data-intake-lede>Loading your order…</p>
+  <div class="b-facts" style="margin-top:32px" data-intake-facts hidden><div><span>Package</span><strong data-f="package"></strong></div><div><span>Start</span><strong data-f="start"></strong></div><div><span>Delivery by</span><strong data-f="delivery"></strong></div><div><span>Status</span><strong data-f="status"></strong></div></div>
+</section>
+
+<section class="section container compact">
+  <form class="enquiry-form intake-form" data-intake-form hidden aria-label="Intake form">
+    <p class="intake-warn">Never send passwords or private keys. Use share links, test builds and screen recordings.</p>
+    {groups.map(([group, fields]) => (
+      <fieldset class="enquiry-fields intake-group" data-group={group} hidden={group !== 'common'} disabled={group !== 'common'}>
+        {fields.map((f) => f.type === 'checkbox' ? (
+          <label class="enquiry-wide intake-check"><input type="checkbox" name={f.id} /> <span>{f.label}</span></label>
+        ) : f.type === 'select' ? (
+          <label class="enquiry-wide">{f.label}<select name={f.id} required={f.required}><option value="">Choose one</option>{f.options!.map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
+        ) : f.type === 'textarea' ? (
+          <label class="enquiry-wide">{f.label}{!f.required && <span> (optional)</span>}<textarea name={f.id} rows="4" required={f.required} maxlength="4000"></textarea>{f.help && <small class="intake-help">{f.help}</small>}</label>
+        ) : (
+          <label>{f.label}{!f.required && <span> (optional)</span>}<input name={f.id} required={f.required} maxlength="300" />{f.help && <small class="intake-help">{f.help}</small>}</label>
+        ))}
+      </fieldset>
+    ))}
+    <div class="enquiry-actions intake-actions">
+      <button class="button" type="submit">Send my intake <span aria-hidden="true">↗</span></button>
+      <button class="button intake-save" type="button" data-intake-save>Save for later</button>
+    </div>
+    <p class="enquiry-help" data-intake-status role="status" aria-live="polite"></p>
+  </form>
+</section>
+</StudioLayout>
+
+<script>
+import { longDate } from '../../utils/store-client';
+import catalog from '../../data/store.json';
+import { trackEvent } from '../../utils/tracking';
+const api = (document.querySelector<HTMLElement>('[data-store-api]')?.dataset.storeApi ?? '').replace(/\/$/, '');
+const sessionId = new URLSearchParams(location.search).get('session_id') ?? '';
+const form = document.querySelector<HTMLFormElement>('[data-intake-form]')!;
+const lede = document.querySelector<HTMLElement>('[data-intake-lede]')!;
+const status = document.querySelector<HTMLElement>('[data-intake-status]')!;
+const facts = document.querySelector<HTMLElement>('[data-intake-facts]')!;
+const fact = (k: string, v: string) => (facts.querySelector<HTMLElement>(`[data-f="${k}"]`)!.textContent = v);
+const intakeTypes: Record<string, string> = Object.fromEntries(catalog.packages.map((p) => [p.sku, p.intake]));
+
+type Order = { status: string; sku: string; packageName: string; email: string; contactName: string; company: string; start: string; delivery: string; intake: Record<string, string | boolean> };
+
+// One purchase event per order, the first time the buyer lands here after Stripe.
+function trackPurchaseOnce(order: Order) {
+  const key = `svc-purchase-${sessionId}`;
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
+  const pkg = catalog.packages.find((p) => p.sku === order.sku);
+  trackEvent('purchase', { transaction_id: sessionId, value: pkg?.usd, currency: 'USD', product: order.packageName, product_id: order.sku });
+}
+
+function show(order: Order) {
+  const done = order.status === 'intake_complete';
+  facts.hidden = false;
+  fact('package', order.packageName);
+  fact('start', longDate(order.start));
+  fact('delivery', longDate(order.delivery));
+  fact('status', order.status === 'refunded' ? 'Refunded' : done ? 'Intake received' : 'Waiting for your intake');
+  lede.textContent = order.status === 'refunded'
+    ? 'This order was refunded. Reply to your confirmation email if that is a mistake.'
+    : done
+      ? 'Your intake is in and your dates hold. You can still update your answers below.'
+      : `I start on ${longDate(order.start)} once your intake is in. It takes about 10 minutes.`;
+  if (order.status === 'refunded') return;
+  trackPurchaseOnce(order);
+  const type = intakeTypes[order.sku];
+  form.querySelectorAll<HTMLFieldSetElement>('[data-group]').forEach((g) => {
+    const on = g.dataset.group === 'common' || g.dataset.group === type;
+    g.hidden = !on;
+    g.disabled = !on;
+  });
+  const prefill = { name: order.contactName, company: order.company, ...order.intake };
+  for (const [k, v] of Object.entries(prefill)) {
+    const el = form.elements.namedItem(k) as HTMLInputElement | null;
+    if (!el || v === '' || v == null) continue;
+    if (el.type === 'checkbox') el.checked = Boolean(v);
+    else el.value = String(v);
+  }
+  form.hidden = false;
+}
+
+function collect() {
+  const data: Record<string, string | boolean> = {};
+  form.querySelectorAll<HTMLFieldSetElement>('[data-group]').forEach((g) => {
+    if (g.disabled) return;
+    g.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input,textarea,select').forEach((el) => {
+      data[el.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+    });
+  });
+  return data;
+}
+
+async function save(submit: boolean) {
+  status.textContent = submit ? 'Sending your intake…' : 'Saving…';
+  const res = await fetch(`${api}/api/services/intake`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ session_id: sessionId, data: collect(), submit }),
+  }).catch(() => null);
+  const body = res ? await res.json().catch(() => ({})) : {};
+  if (!res || !res.ok) {
+    status.textContent = body.error === 'missing_fields' ? 'A few required answers are missing.' : 'That did not save. Please try again, or reply to your confirmation email.';
+    return;
+  }
+  show(body as Order);
+  status.textContent = submit ? 'Thank you. Your intake is in, and a copy is on its way to your inbox.' : 'Saved. Come back to this page from your confirmation email any time.';
+}
+
+form.addEventListener('submit', (e) => { e.preventDefault(); if (form.reportValidity()) save(true); });
+document.querySelector('[data-intake-save]')!.addEventListener('click', () => save(false));
+
+(async () => {
+  if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(sessionId)) { lede.textContent = 'This link is missing its order reference. Use the link in your confirmation email.'; return; }
+  // The webhook may land a few seconds after Stripe redirects here, so the API falls back to Stripe; retry briefly too.
+  for (let i = 0; i < 4; i++) {
+    const res = await fetch(`${api}/api/services/intake?session_id=${encodeURIComponent(sessionId)}`, { headers: { Accept: 'application/json' } }).catch(() => null);
+    if (res?.ok) { show(await res.json()); return; }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  lede.textContent = 'I could not load your order. If you just paid, refresh in a minute, or use the link in your confirmation email.';
+})();
+</script>
+<style>
+  .intake-form{max-width:820px;display:grid;gap:28px}
+  .intake-group{border:0;padding:0;margin:0}
+  .intake-group[hidden]{display:none}
+  .intake-group label span{font-weight:400;color:var(--muted)}
+  .intake-help{font-weight:400;font-size:12px;color:var(--muted);line-height:1.5}
+  .intake-check{flex-direction:row!important;align-items:center;gap:10px!important}
+  .intake-check input{width:18px!important;height:18px}
+  .intake-check span{color:var(--ink)!important;font-weight:600!important}
+  .intake-warn{padding:12px 16px;border-radius:8px;background:#f6ead8;font-size:14px}
+  .intake-actions{display:flex;gap:14px;flex-wrap:wrap}
+  .intake-save{background:transparent!important;color:var(--ink)!important}
+  .intake-form select{width:100%;padding:12px;border:1px solid #aeb9a2;border-radius:7px;background:var(--paper);font:inherit;font-size:16px;font-weight:400}
+</style>

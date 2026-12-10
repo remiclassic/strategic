@@ -1,0 +1,103 @@
+---
+// Free lead magnet: the Game UX Launch Checklist. The first area is shown here in full;
+// the whole checklist lives on /ux-checklist/full/ and its link is emailed after sign-up.
+import StudioLayout from '../../layouts/StudioLayout.astro';
+import { breadcrumbSchema } from '../../utils/seo';
+import { checklist, checkCount } from '../../data/ux-checklist';
+import { storeApi } from '../../utils/store';
+import '../../styles/boutique.css';
+
+const preview = checklist[0];
+const consent = 'Also send me occasional game UX tips and new packages from Strategic Sloth. Unsubscribe any time.';
+---
+<StudioLayout title="Free Game UX Launch Checklist: 50 Checks Before You Ship | Strategic Sloth" description={`A free checklist of ${checkCount} game UX checks in 10 areas, from the first session and HUD to accessibility, localisation and the store. Printable, from a senior game UI designer.`} schema={[breadcrumbSchema([['Home', '/'], ['Packages', '/packages/'], ['Free UX checklist', '/ux-checklist/']])]}>
+<section class="b-intro container ck-hero" data-store-api={storeApi}>
+  <div>
+    <p class="eyebrow">FREE DOWNLOAD · PRINTABLE</p>
+    <h1>The Game UX <em>Launch Checklist.</em></h1>
+    <p class="lede">{checkCount} yes-or-no checks to run on your own build before players see it. Ten areas, from the first session and the HUD to accessibility, localisation and the store. Each check says why it matters.</p>
+    <ul class="ck-areas">{checklist.map((a) => <li><strong>{a.title}</strong><span>{a.checks.length} checks</span></li>)}</ul>
+  </div>
+  <form class="ck-form" data-lead novalidate>
+    <h2>Get the full checklist</h2>
+    <p>Free. I email you the link, and it opens right away on this page too.</p>
+    <label><span>Your name <span class="ck-optional">(optional)</span></span><input name="name" autocomplete="given-name" maxlength="80" /></label>
+    <label>Work email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+    <label class="ck-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <label class="ck-check"><input type="checkbox" name="tips" /> <span>{consent}</span></label>
+    <button class="button" type="submit">Get the free checklist <span>↓</span></button>
+    <p class="ck-status" data-lead-status role="status" aria-live="polite"></p>
+    <p class="ck-fine">Your email is used to send the checklist and, only if you ticked the box, occasional tips. See the <a href="/legal/privacy/">privacy notice</a>.</p>
+  </form>
+</section>
+
+<section class="b-section container tight">
+  <div class="b-head"><div><p class="eyebrow">A TASTE OF IT</p><h2>{preview.title}:<br><em>the first {preview.checks.length} checks.</em></h2></div><p>{preview.intro}</p></div>
+  <ol class="ck-preview">{preview.checks.map(([q, why]) => <li><strong>{q}</strong><span>{why}</span></li>)}</ol>
+</section>
+
+<section class="b-sage b-section tight"><div class="container ck-next">
+  <div><p class="eyebrow">FOUND A PROBLEM?</p><h2>Get a senior second opinion,<br><em>from US$490.</em></h2><p>The checklist tells you where to look. An audit tells you what to fix first, with annotated frames and a ranked fix list.</p></div>
+  <p><a class="button" href="/packages/">See the audit packages <span>→</span></a></p>
+</div></section>
+</StudioLayout>
+<script>
+import { trackEvent } from '../../utils/tracking';
+const host = document.querySelector<HTMLElement>('[data-store-api]');
+const api = (host?.dataset.storeApi ?? '').replace(/\/$/, '');
+const form = document.querySelector<HTMLFormElement>('[data-lead]')!;
+const status = form.querySelector<HTMLElement>('[data-lead-status]')!;
+const open = (url: string) => {
+  status.innerHTML = '';
+  const a = document.createElement('a');
+  a.href = url; a.className = 'button'; a.textContent = 'Open the checklist →';
+  status.append('Done. Check your inbox, or open it now: ', a);
+};
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? '')) { status.textContent = 'Please enter a valid email address.'; return; }
+  const button = form.querySelector('button')!;
+  button.disabled = true;
+  status.textContent = 'Sending…';
+  try {
+    if (!api) throw new Error('no_api');
+    const res = await fetch(`${api}/api/services/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, tips: data.tips === 'on', source: 'ux-checklist' }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? 'failed');
+    trackEvent('generate_lead', { lead_type: 'ux_checklist', tips_opt_in: data.tips === 'on' });
+    open(body.url ?? '/ux-checklist/full/');
+  } catch (err) {
+    // Never lock the checklist behind a broken form: open it and say the email did not go out.
+    if ((err as Error).message === 'too_many') { status.textContent = 'Too many tries. Please wait a little and try again.'; button.disabled = false; return; }
+    open('/ux-checklist/full/');
+    status.prepend('The email could not be sent, but here is the checklist. ');
+  }
+});
+</script>
+<style>
+  .ck-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;align-items:start}
+  .ck-areas{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .ck-areas li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .ck-areas span{color:var(--muted);white-space:nowrap}
+  .ck-form{display:grid;gap:14px;padding:28px;border:1px solid var(--line);border-radius:16px;background:#fff;position:sticky;top:96px}
+  .ck-form h2{font-size:26px;margin:0}
+  .ck-form p{margin:0;font-size:14px}
+  .ck-form label{display:grid;gap:6px;font-size:14px;font-weight:600}
+  .ck-form input:not([type=checkbox]){font:inherit;font-weight:400;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfaf6}
+  .ck-optional{font-weight:400;color:var(--muted)}
+  .ck-check{display:flex!important;grid-template-columns:none;gap:10px!important;align-items:flex-start;font-weight:400!important;font-size:13px!important;line-height:1.5}
+  .ck-check input{margin-top:3px}
+  .ck-hp{position:absolute;left:-9999px}
+  .ck-form .button{justify-self:start}
+  .ck-status{min-height:1.4em;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ck-fine{font-size:12px!important;color:var(--muted)}
+  .ck-fine a{color:inherit}
+  .ck-preview{display:grid;gap:14px;padding-left:22px;margin:0;max-width:820px}
+  .ck-preview li{display:grid;gap:4px;font-size:15px;line-height:1.55}
+  .ck-preview strong{font-size:17px}
+  .ck-preview span{color:var(--muted)}
+  .ck-next{display:flex;justify-content:space-between;align-items:center;gap:40px;flex-wrap:wrap}
+  .ck-next h2{font-size:clamp(28px,3.4vw,42px);margin:6px 0 12px}
+  @media(max-width:900px){.ck-hero{grid-template-columns:1fr}.ck-form{position:static}.ck-areas{grid-template-columns:1fr}}
+</style>

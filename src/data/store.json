@@ -1,0 +1,133 @@
+{
+  "_note": "Services store catalog. Read by the store pages and by server/services. Prices are USD before tax; CAD is used only once Canadian sales are switched on (STORE_CANADA=1). Stripe price ids live in env vars: STRIPE_PRICE_<CURRENCY>_<SKU with dashes as underscores>, e.g. STRIPE_PRICE_USD_SCREEN_REVIEW.",
+  "hoursPerWeek": 20,
+  "waitlistAfterBusinessDays": 15,
+  "holdMinutes": 31,
+  "creditDays": 30,
+  "closedNote": "Days with no work: Quebec statutory holidays plus Remi's own days off. Add dates as YYYY-MM-DD.",
+  "closed": ["2026-01-01", "2026-04-03", "2026-05-18", "2026-06-24", "2026-07-01", "2026-09-07", "2026-10-12", "2026-12-25", "2027-01-01", "2027-03-26", "2027-05-24", "2027-06-24", "2027-07-01", "2027-09-06", "2027-10-11"],
+  "packages": [
+    {
+      "sku": "screen-review",
+      "cta": "Review my screen",
+      "outcome": "Find out why one screen is not working, in two days.",
+      "name": "Screen Review",
+      "live": true,
+      "usd": 490,
+      "cad": 675,
+      "turnaroundDays": 2,
+      "loadHours": 4,
+      "intake": "audit",
+      "revisions": "None. One round of clarifying questions by email within 7 days.",
+      "tagline": "One screen or one flow, reviewed on video in 2 business days.",
+      "summary": "A senior second opinion on one screen or one flow, before you commit to more.",
+      "includes": [
+        "One screen or one flow of up to 6 screens, reviewed on video",
+        "A 15 to 20 minute recorded walkthrough",
+        "Annotated frames for every issue",
+        "Top five fixes, ranked, as a short PDF"
+      ],
+      "excludes": "Other screens or flows, a live call, mockups, implementation, playtests with real users.",
+      "next": "ftue-audit"
+    },
+    {
+      "sku": "ftue-audit",
+      "cta": "Improve my onboarding",
+      "outcome": "Find out where new players get lost, and what to fix first.",
+      "name": "FTUE Audit",
+      "live": true,
+      "usd": 1490,
+      "cad": 2050,
+      "turnaroundDays": 4,
+      "loadHours": 10,
+      "intake": "audit",
+      "revisions": "None. One 30 minute findings call.",
+      "tagline": "The first 10 to 15 minutes of your game, with a ranked fix list and a call.",
+      "summary": "Where new players hesitate in the first session, and what to cut, move or teach later.",
+      "includes": [
+        "The first 10 to 15 minutes of one game or app on one platform: first launch, tutorial, first reward, first menu visit",
+        "Up to 3 flows, recorded with voice-over",
+        "A fix list ranked by player impact and effort",
+        "Sketch-level markups for the top 3 fixes",
+        "A 30 minute call to walk through it"
+      ],
+      "excludes": "A whole-game audit, analytics review, user testing, polished redesign screens, engine work, a second platform.",
+      "next": "ui-ux-audit"
+    },
+    {
+      "sku": "ui-ux-audit",
+      "cta": "Audit my game",
+      "outcome": "Know what to fix first, before you spend months building.",
+      "name": "UI & UX Audit",
+      "live": true,
+      "usd": 2900,
+      "cad": 4000,
+      "turnaroundDays": 7,
+      "loadHours": 20,
+      "intake": "audit",
+      "revisions": "None needed for an audit. One 60 minute findings call and one round of written questions.",
+      "tagline": "A full review of your build, with a ranked fix list and a 60 minute findings call.",
+      "summary": "Find out what to fix first. A hands-on review of your build or designs.",
+      "includes": [
+        "A review of up to 8 flows on one platform: first session, navigation and hierarchy, feedback and readability, input, accessibility, localisation risk",
+        "Annotated screens and recordings",
+        "A fix list ranked by impact and cost",
+        "A 60 minute findings call",
+        "A recommended next scope"
+      ],
+      "excludes": "User testing with players, analytics work, redesigned screens, engine implementation. A second platform is an add-on.",
+      "next": "flow-redesign"
+    },
+    {
+      "sku": "flow-redesign",
+      "cta": "Redesign my flow",
+      "outcome": "Turn a frustrating flow into one players get right away.",
+      "name": "Flow Redesign",
+      "live": false,
+      "usd": 3400,
+      "cad": 4700,
+      "turnaroundDays": 10,
+      "loadHours": 32,
+      "intake": "design",
+      "revisions": "2 rounds. A round is one consolidated set of feedback sent within 5 business days of delivery.",
+      "tagline": "One flow of up to 5 screens, redesigned with every state, in your art style.",
+      "summary": "One flow redesigned at high fidelity, with every state your team needs to build it.",
+      "includes": [
+        "One flow of up to 5 screens at high fidelity in Figma",
+        "Every state: default, empty, loading, error, locked",
+        "A clickable prototype and developer annotations",
+        "Works inside your existing art style"
+      ],
+      "excludes": "A new visual language or branding, motion specs, extra screens, localisation, engine implementation.",
+      "next": "ui-kit-sprint"
+    },
+    {
+      "sku": "ui-kit-sprint",
+      "cta": "Build my UI kit",
+      "outcome": "Build every new screen from parts, instead of starting over.",
+      "name": "UI Kit Sprint",
+      "live": false,
+      "usd": 5900,
+      "cad": 8150,
+      "turnaroundDays": 15,
+      "loadHours": 50,
+      "intake": "design",
+      "revisions": "2 rounds on the chosen direction.",
+      "tagline": "A component library you can build a whole game on.",
+      "summary": "Two style directions, then a Figma component library with every state.",
+      "includes": [
+        "Two style directions on one key screen, you pick one",
+        "A Figma library of up to 30 components with all states",
+        "Type and colour tokens and a one page usage guide",
+        "12 basic UI icons in the chosen style"
+      ],
+      "excludes": "Full screens, illustration or large icon sets, animation, engine implementation.",
+      "next": null
+    }
+  ],
+  "dedicated": {
+    "name": "Dedicated designer",
+    "fullTime": { "usd": 12500, "hours": "About 40 hours a week", "term": "3 month minimum" },
+    "halfTime": { "usd": 6500, "hours": "About 20 hours a week", "term": "Month to month" }
+  }
+}

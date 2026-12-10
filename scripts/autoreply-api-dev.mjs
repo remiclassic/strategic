@@ -1,4 +1,4 @@
-// Local runner for the /api/autoreply/* Vercel functions: `npm run dev:api` (port 8787).
+// Local runner for the /api/autoreply/* and /api/services/* Vercel functions: `npm run dev:api` (port 8787).
 // Reads .env.local if present. Pair it with `PUBLIC_AUTOREPLY_API=http://127.0.0.1:8787 npm run dev`.
 // `node scripts/autoreply-api-dev.mjs --seed` also writes test orders to the local file store (no Stripe needed).
 import { createServer } from 'node:http';
@@ -26,8 +26,8 @@ if (process.argv.includes('--seed')) {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
-  const match = url.pathname.match(/^\/api\/autoreply\/([a-z-]+)\/?$/);
-  const file = match && path.resolve('api/autoreply', `${match[1]}.js`);
+  const match = url.pathname.match(/^\/api\/(autoreply|services)\/([a-z-]+)\/?$/);
+  const file = match && path.resolve(`api/${match[1]}`, `${match[2]}.js`);
   if (!file || !existsSync(file)) { res.writeHead(404).end('not found'); return; }
   const mod = await import(pathToFileURL(file).href);
   const handler = mod[req.method];

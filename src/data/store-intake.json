@@ -1,0 +1,29 @@
+{
+  "_note": "Intake form fields, by package intake type. Rendered by /packages/intake/ and validated by server/services/intake.js. type: text | textarea | select | checkbox.",
+  "common": [
+    { "id": "name", "label": "Your name", "type": "text", "required": true },
+    { "id": "company", "label": "Studio or company", "type": "text", "required": true },
+    { "id": "role", "label": "Your role", "type": "text" },
+    { "id": "product", "label": "What is the game or app?", "type": "textarea", "required": true, "help": "Genre, platform, stage (prototype, beta, live) and a store or trailer link if you have one." },
+    { "id": "players", "label": "Who is it for?", "type": "text", "required": true, "help": "Target players, and their experience with this kind of game." },
+    { "id": "worry", "label": "What worries you most?", "type": "textarea", "required": true },
+    { "id": "deadline", "label": "Any deadline I should know about?", "type": "text" },
+    { "id": "sharedWith", "label": "Who else should get the files?", "type": "text", "help": "Names and emails." },
+    { "id": "nda", "label": "Send me a mutual NDA before I open the build", "type": "checkbox" },
+    { "id": "aiUse", "label": "AI use", "type": "select", "required": true, "options": [
+      ["handmade", "Hand-made work only"],
+      ["ai-ok", "AI-assisted research and early exploration is fine"]
+    ] }
+  ],
+  "audit": [
+    { "id": "platform", "label": "Platform and engine", "type": "text", "required": true, "help": "For example: iOS and Android, Unity 6. The audit covers one platform." },
+    { "id": "build", "label": "How do I run the build?", "type": "textarea", "required": true, "help": "A TestFlight or Google Play internal testing invite, a Steam key, a private download link, or a screen recording. Never send passwords or private keys: use share links and test builds. Need an NDA first? Tick the NDA box and write \"after NDA\" here: I send the NDA, and you share the build once it is signed." },
+    { "id": "flows", "label": "Which screens or flows should I look at?", "type": "textarea", "required": true }
+  ],
+  "design": [
+    { "id": "figma", "label": "Figma link or screenshots", "type": "textarea", "required": true, "help": "Need an NDA first? Tick the NDA box and write \"after NDA\" here: I send the NDA, and you share the files once it is signed." },
+    { "id": "references", "label": "Brand and art references", "type": "textarea" },
+    { "id": "scope", "label": "Flow or components in scope", "type": "textarea", "required": true },
+    { "id": "constraints", "label": "Engine constraints", "type": "textarea" }
+  ]
+}

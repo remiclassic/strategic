@@ -446,7 +446,7 @@ export const offers = [
     outputs: ['Final-quality screens for one flow', 'Motion and input implemented', 'Component foundations to build on'],
   },
   {
-    id: 'partner', title: 'Embedded UI partner', span: 'Monthly',
+    id: 'partner', title: 'Dedicated designer', span: 'Monthly',
     lead: 'A UI team member through production.',
     body: 'Ongoing design and implementation alongside your team, from pre-production through launch and live updates.',
     outputs: ['Design, motion and implementation', 'Working in your tools and sprints', 'Source, docs and handover included'],

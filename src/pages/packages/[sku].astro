@@ -11,6 +11,7 @@ export function getStaticPaths() {
   return livePackages.map((p) => ({ params: { sku: p.sku }, props: { p } }));
 }
 const { p } = Astro.props as { p: StorePackage };
+const x = p as StorePackage & { problem?: string; solves?: string[] };
 const next = p.next ? storePackage(p.next) : null;
 const sample = sampleFor(p.sku);
 const site = Astro.site!.href.replace(/\/$/, '');
@@ -28,7 +29,7 @@ const faqs: [string, string][] = [
   ['Do you use AI?', 'Deliverables are designed and reviewed by me. I may use AI tools for research, note taking and early visual exploration, never on your builds or files without your written OK. Ask for hand-made only in the intake form and I will follow it.'],
 ];
 ---
-<StudioLayout title={`${p.name}, ${usd(p.usd)}: fixed-price game UX | Strategic Sloth`} description={`${p.tagline} Fixed price ${usd(p.usd)}, pay online, start date in your confirmation.`} schema={[offer, breadcrumbSchema([['Home', '/'], ['Packages', '/packages/'], [p.name, packageHref(p.sku)]])]}>
+<StudioLayout focus title={`${p.name}, ${usd(p.usd)}: fixed-price game UX | Strategic Sloth`} description={`${p.tagline} Fixed price ${usd(p.usd)}, pay online, start date in your confirmation.`} schema={[offer, breadcrumbSchema([['Home', '/'], ['Packages', '/packages/'], [p.name, packageHref(p.sku)]])]}>
 <section class="b-intro container">
   <p class="eyebrow"><a href="/packages/">PACKAGES</a> · FIXED PRICE</p>
   <h1>{p.name}, <em>{usd(p.usd)}</em></h1>
@@ -36,9 +37,10 @@ const faqs: [string, string][] = [
   <div class="b-facts" style="margin-top:36px"><div><span>Turnaround</span><strong>{turnaround(p)}</strong></div><div><span>Revisions</span><strong>{p.revisions.split('.')[0]}</strong></div><div><span>Payment</span><strong>In full, at checkout</strong></div><div><span>Who</span><strong>Rémi, directly</strong></div></div>
 </section>
 
-<section class="b-section container store-detail">
+<section class="b-section container store-detail" data-pkg-page={p.sku} data-pkg-price={p.usd}>
   <div>
-    <div class="b-head" style="margin-bottom:28px"><div><p class="eyebrow">WHAT YOU GET</p><h2>Fixed scope.<br><em>No surprises.</em></h2></div></div>
+    <div class="b-head" style="margin-bottom:28px"><div><p class="eyebrow">THE PACKAGE</p><h2>Fixed scope.<br><em>No surprises.</em></h2></div></div>
+    {x.solves && <><h3 class="store-sub" style="margin-top:0">The problem it solves</h3><p>{x.problem}</p><ul class="store-list store-solves">{x.solves.map((s) => <li>{s}</li>)}</ul><h3 class="store-sub">What you get</h3></>}
     <ul class="store-list">{p.includes.map((i) => <li>{i}</li>)}</ul>
     {sample && <a class="store-sample" href={`${packageHref(p.sku)}sample/`} data-track="cta_click" data-track-location={`package_sample_${p.sku}`}><img src={Object.values(sample.frames)[0].src} alt="" width="64" height="134" loading="lazy" /><span><strong>See a full sample</strong>A complete {p.name} on our own game, Tropic Tumble: {sample.findings.length} findings, annotated screens and the ranked fix list.</span><b>→</b></a>}
     <h3 class="store-sub">Not included</h3>
@@ -47,12 +49,17 @@ const faqs: [string, string][] = [
     <p>{p.revisions}</p>
     {next && <p class="store-credit">Move on to the {next.name} ({usd(next.usd)}) within {storeCatalog.creditDays} days and this fee is credited.</p>}
   </div>
-  <aside class="store-aside"><StoreBuy p={p} /></aside>
+  <aside class="store-aside"><StoreBuy p={p} /><p class="store-invoice">Need an invoice or a purchase order? <a href={`/contact/?engagement=${p.sku}&payment=invoice#enquiry`} data-track="cta_click" data-track-location={`package_invoice_${p.sku}`}>Request one</a> and I hold your start date once it is paid.</p></aside>
 </section>
 
 <Faq items={faqs} title="Before you buy." />
 <section class="b-section container" style="padding-top:0"><p>Need something outside a package? <a class="text-link" href="/contact/">Start a project <span>→</span></a> &nbsp; <a class="text-link" href="/packages/">All packages <span>→</span></a></p></section>
 </StudioLayout>
+<script>
+  import { trackStudioEvent } from '../../utils/studio-tracking';
+  const el = document.querySelector<HTMLElement>('[data-pkg-page]');
+  if (el) trackStudioEvent('view_item', { location: 'store_package', item_id: el.dataset.pkgPage, value: Number(el.dataset.pkgPrice), currency: 'USD' });
+</script>
 <style>
   .store-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:56px;align-items:start}
   .store-aside{position:sticky;top:96px}
@@ -67,5 +74,7 @@ const faqs: [string, string][] = [
   .store-sample b{margin-left:auto;font-size:20px}
   .store-detail p{font-size:15px;line-height:1.7}
   .store-credit{margin-top:28px;padding:14px 18px;border-radius:10px;background:#e9edde}
-  @media(max-width:900px){.store-detail{grid-template-columns:1fr;gap:36px}.store-aside{position:static}}
+  .store-invoice{font-size:13px !important;color:var(--muted);margin-top:14px}
+  .store-invoice a{color:inherit}
+  @media(max-width:900px){.store-detail{grid-template-columns:1fr;gap:36px}.store-aside{position:static;order:-1}}
 </style>

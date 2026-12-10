@@ -13,7 +13,7 @@ const contactEndpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT || (servicesApi 
 <div class="enquiry-fields">
 <label>Your name<input name="name" autocomplete="name" required maxlength="120"></label>
 <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-<label>What you need<select name="projectType" required><option value="">Choose a package</option>{packages.map(p => <option value={p.name} data-pkg={p.id}>{p.name} · {p.from ? 'from ' : ''}{p.price}{p.unit ? ' ' + p.unit : ''}</option>)}<option value="Local business website or app" data-pkg="local">Local business website or app</option><option value="Not sure yet">Not sure yet</option><option value="Other">Something else</option></select></label>
+<label>What you need<select name="projectType" required><option value="">Choose a package</option>{packages.map(p => <option value={p.name} data-pkg={p.id} data-store={p.store}>{p.name} · {p.from ? 'from ' : ''}{p.price}{p.unit ? ' ' + p.unit : ''}</option>)}<option value="Local business website or app" data-pkg="local">Local business website or app</option><option value="Not sure yet">Not sure yet</option><option value="Other">Something else</option></select></label>
 <label>Budget range <span>(optional)</span><select name="budget"><option value="">Prefer to discuss</option><option>Under $3,000</option><option>$3,000–$10,000</option><option>$10,000–$25,000</option><option>$25,000–$50,000</option><option>$50,000+</option></select></label>
 <label class="enquiry-wide">Timeline<input name="timeline" maxlength="160" placeholder="When would you like to start?" required></label>
 <label class="form-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
@@ -32,8 +32,15 @@ const contactEndpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT || (servicesApi 
  const id = new URLSearchParams(location.search).get('engagement');
  if (form && id) {
    const select = form.elements.namedItem('projectType') as HTMLSelectElement;
-   const option = [...select.options].find(o => o.dataset.pkg === (legacy[id] || id));
+   const option = [...select.options].find(o => o.dataset.pkg === (legacy[id] || id) || (o.dataset.store && o.dataset.store === id));
    if (option) select.value = option.value;
+ }
+ // ?payment=invoice from the store: ask for an invoice or purchase order instead of card checkout.
+ if (form && new URLSearchParams(location.search).get('payment') === 'invoice') {
+   const select = form.elements.namedItem('projectType') as HTMLSelectElement;
+   const message = form.elements.namedItem('message') as HTMLTextAreaElement;
+   const pkg = select.value && select.value !== 'Not sure yet' ? `the ${select.value}` : 'a package';
+   if (message && !message.value) message.value = `I would like to buy ${pkg} by invoice or purchase order.\n\nCompany name and billing address:\nPO number (if any):\nAccounts payable email:\nPreferred start date:\n`;
  }
 </script>
 

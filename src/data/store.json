@@ -5,12 +5,35 @@
   "holdMinutes": 31,
   "creditDays": 30,
   "closedNote": "Days with no work: Quebec statutory holidays plus Remi's own days off. Add dates as YYYY-MM-DD.",
-  "closed": ["2026-01-01", "2026-04-03", "2026-05-18", "2026-06-24", "2026-07-01", "2026-09-07", "2026-10-12", "2026-12-25", "2027-01-01", "2027-03-26", "2027-05-24", "2027-06-24", "2027-07-01", "2027-09-06", "2027-10-11"],
+  "closed": [
+    "2026-01-01",
+    "2026-04-03",
+    "2026-05-18",
+    "2026-06-24",
+    "2026-07-01",
+    "2026-09-07",
+    "2026-10-12",
+    "2026-12-25",
+    "2027-01-01",
+    "2027-03-26",
+    "2027-05-24",
+    "2027-06-24",
+    "2027-07-01",
+    "2027-09-06",
+    "2027-10-11"
+  ],
   "packages": [
     {
       "sku": "screen-review",
       "cta": "Review my screen",
       "outcome": "Find out why one screen is not working, in two days.",
+      "badge": "Start here",
+      "problem": "One screen is costing you: the store nobody buys from, the HUD players misread, the upgrade screen that gets complaints.",
+      "solves": [
+        "Players miss or misread a key screen",
+        "A store or offer screen that does not convert",
+        "You need a senior answer this week, not next month"
+      ],
       "name": "Screen Review",
       "live": true,
       "usd": 490,
@@ -34,6 +57,13 @@
       "sku": "ftue-audit",
       "cta": "Improve my onboarding",
       "outcome": "Find out where new players get lost, and what to fix first.",
+      "badge": "Recommended",
+      "problem": "New players leave in the first session, before they reach the fun, the core loop or a first purchase.",
+      "solves": [
+        "Day-one drop-off you cannot explain",
+        "A tutorial that talks too much or teaches too late",
+        "Players who never find the reason to come back"
+      ],
       "name": "FTUE Audit",
       "live": true,
       "usd": 1490,
@@ -58,6 +88,13 @@
       "sku": "ui-ux-audit",
       "cta": "Audit my game",
       "outcome": "Know what to fix first, before you spend months building.",
+      "badge": "Before launch",
+      "problem": "You are heading to launch, soft launch or a publisher review and cannot afford friction across the core loop.",
+      "solves": [
+        "Friction spread across menus, HUD and progression",
+        "Unclear priorities: what to fix first, and what can wait",
+        "A second opinion before you spend months building"
+      ],
       "name": "UI & UX Audit",
       "live": true,
       "usd": 2900,
@@ -127,7 +164,15 @@
   ],
   "dedicated": {
     "name": "Dedicated designer",
-    "fullTime": { "usd": 12500, "hours": "About 40 hours a week", "term": "3 month minimum" },
-    "halfTime": { "usd": 6500, "hours": "About 20 hours a week", "term": "Month to month" }
+    "fullTime": {
+      "usd": 12500,
+      "hours": "About 40 hours a week",
+      "term": "3 month minimum"
+    },
+    "halfTime": {
+      "usd": 6500,
+      "hours": "About 20 hours a week",
+      "term": "Month to month"
+    }
   }
 }

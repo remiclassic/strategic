@@ -1,0 +1,28 @@
+---
+// Focused header for the store pages: the logo, links inside the store only, and the entry-level buy button.
+// The full site navigation stays in the footer, so visitors can still leave, but the header keeps them on the offer.
+import { packageHref, storePackage, usd } from '../../utils/store';
+const sr = storePackage('screen-review')!;
+const path = Astro.url.pathname;
+const onHub = path === '/packages/' || path === '/packages';
+const to = (hash: string) => (onHub ? hash : `/packages/${hash}`);
+---
+<header class="site-header store-header"><div class="container nav-wrap">
+  <a class="brand" href="/" aria-label="Strategic Sloth home"><img src="/studio-images/slothlogo.png" alt="" width="38" height="38"><span>strategic sloth<span class="brand-dot" aria-hidden="true">✳</span></span></a>
+  <nav class="store-nav" aria-label="Packages">
+    <a href={to('#start')}>Audits</a>
+    <a href={to('#samples')}>Samples</a>
+    <a href={to('#how')}>How it works</a>
+    <a href={to('#faq')}>FAQ</a>
+  </nav>
+  <a class="button store-header-cta" href={packageHref(sr.sku)} data-track="cta_click" data-track-location="store_header">Get reviewed, {usd(sr.usd)} <span>→</span></a>
+</div></header>
+<style>
+  .store-header .nav-wrap{display:flex;align-items:center;gap:24px}
+  .store-nav{display:flex;gap:22px;margin-left:auto;font-size:14px}
+  .store-nav a{color:inherit;text-decoration:none}
+  .store-nav a:hover{text-decoration:underline;text-underline-offset:4px}
+  .store-header-cta{padding:10px 16px;font-size:14px;white-space:nowrap}
+  @media(max-width:860px){.store-nav{display:none}.store-header-cta{margin-left:auto;padding:9px 12px;font-size:13px}}
+  @media(max-width:400px){.store-header .brand span{display:none}}
+</style>

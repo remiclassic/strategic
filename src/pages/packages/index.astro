@@ -1,18 +1,23 @@
 ---
 import StudioLayout from '../../layouts/StudioLayout.astro';
 import StoreCard from '../../components/store/StoreCard.astro';
+import StoreBeforeAfter from '../../components/store/StoreBeforeAfter.astro';
+import StoreWalkthrough from '../../components/store/StoreWalkthrough.astro';
 import FounderPortrait from '../../components/FounderPortrait.astro';
 import Faq from '../../components/b/Faq.astro';
 import { breadcrumbSchema } from '../../utils/seo';
-import { packageHref, storeCatalog, storePackage, storePackages, usd } from '../../utils/store';
+import { packageHref, storeApi, storeCatalog, storePackage, storePackages, usd } from '../../utils/store';
 import { sampleFor } from '../../data/store-samples';
 import { quotes, titles, RESUME_URL, RECOMMENDATIONS_URL } from '../../data/services-credits';
 import '../../styles/boutique.css';
 
+// Page order follows the buying path: outcome and entry offer, the three audits with prices, proof
+// (before/after, samples, credits, quotes), risk removal, then everything else. Keep copy short.
 const starters = storePackages.filter((p) => p.intake === 'audit');
 const fixers = storePackages.filter((p) => p.intake === 'design');
 const { dedicated } = storeCatalog;
 const years = new Date().getFullYear() - 2006;
+const [a, b, c] = ['screen-review', 'ftue-audit', 'ui-ux-audit'].map((s) => storePackage(s)!);
 
 // Past studio roles and agency client work, as listed on the résumé. Not Strategic Sloth clients.
 const credits: [string, string][] = [
@@ -24,33 +29,31 @@ const credits: [string, string][] = [
   ['Riot Games · Tencent', 'Client work at UX Magicians'],
 ];
 
-const familiar: [string, string, string][] = [
-  ['New players quit in the first session', 'Your tutorial or first menus may be in the way.', 'ftue-audit'],
-  ['One screen keeps getting complaints', 'The store, the HUD, the upgrade screen: you know which one.', 'screen-review'],
-  ['You are getting close to launch', 'You want senior eyes on up to 8 flows before players see them.', 'ui-ux-audit'],
-  ['The UI feels inconsistent', 'Every new feature adds a new style of button.', 'ui-kit-sprint'],
-  ['The game works, the interface does not', 'Gameplay is fun, but players still miss what matters.', 'flow-redesign'],
-  ['You cannot justify another hire', 'You need senior design time without growing the payroll.', 'dedicated'],
+const trust: [string, string][] = [
+  ['Fixed price', 'Paid once, no hourly billing'],
+  [`${a.turnaroundDays} to ${c.turnaroundDays} business days`, 'Dates confirmed at checkout'],
+  ['Confidential', 'Mutual NDA before any build'],
+  ['Senior designer, directly', 'No juniors, no account managers'],
+  ['No commitment', 'One package, no retainer'],
 ];
 
-const [a, b, c] = ['screen-review', 'ftue-audit', 'ui-ux-audit'].map((s) => storePackage(s)!);
 const rows: [string, string, string, string][] = [
-  ['Best for', 'One screen or flow you worry about', 'Onboarding and the first session', 'Up to 8 flows, before you commit'],
+  ['Best when', 'One screen underperforms or gets complaints', 'New players drop in the first session', 'Launch or a publisher review is coming'],
   ['Price', usd(a.usd), usd(b.usd), usd(c.usd)],
   ['Delivery', `${a.turnaroundDays} business days`, `${b.turnaroundDays} business days`, `${c.turnaroundDays} business days`],
   ['Scope', '1 flow, up to 6 screens', 'First 10 to 15 minutes, up to 3 flows', 'Up to 8 flows, 6 areas'],
-  ['Annotated frames', '✓', '✓', '✓'],
   ['Recorded walkthrough', '15 to 20 minutes', '✓ per flow', '✓'],
   ['Ranked fixes', 'Top five', 'Full fix list', 'Full fix list'],
   ['Sketch markups', '—', 'Top 3 fixes', '—'],
   ['Scorecard and next scope', '—', '—', '✓'],
   ['Call', '—', '30 minutes', '60 minutes'],
-  ['Fee credited toward', 'FTUE Audit', 'UI & UX Audit', 'Flow Redesign'],
+  ['Fee credited toward', b.name, c.name, 'Flow Redesign'],
 ];
 
 const peek = sampleFor('ftue-audit')!;
 const peekFinding = peek.findings.find((f) => f.n === 8)!;
 const peekFrame = peek.frames[peekFinding.frame];
+const walk = sampleFor('screen-review') ?? peek;
 // Real screens from Remi's credits, with his role on each. Same sources as the studio page.
 const showcase = ([['squad', 'Faction and equipment selection concepts'], ['mechwarrior-5', 'Contract selection, from UX to final UI'], ['dauntless', 'Armour crafting, hunts and the season journal'], ['go-go-ghost', 'Reworked flow and simplified screens, late in development']] as const)
   .map(([id, line]) => ({ ...titles.find((t) => t.id === id)!, line }));
@@ -62,68 +65,97 @@ const promises: [string, string][] = [
   ['NDA before any files', 'Tick the box in the intake form and send the build after the NDA is signed.'],
   ['You own the work', 'The report, frames, recordings and Figma files are yours once paid.'],
   ['No surprise charges', 'Fixed scope. Anything extra is quoted in writing before any work starts.'],
-  ['Questions after delivery', 'A findings call on the FTUE and UI & UX audits, and a round of written questions after the Screen Review and UI & UX Audit.'],
   ['Any stage of build', 'Prototype, vertical slice, beta or live game. If I can run it, or you can record it, I can audit it.'],
-  ['Clear about what is included', 'Audits are recommendations. Redesigns are Figma design. Engine implementation is quoted separately.'],
 ];
+// LinkedIn recommendations, quoted as written. Add a client quote here only once a buyer agrees to it.
 const said = ['Keith Kawahata', 'Andrew Gearhart'].map((n) => quotes.find((q) => q.name === n)!).filter(Boolean);
 
 const faqs: [string, string][] = [
+  ['Which audit should I start with?', `If one screen worries you, the ${a.name}. If players leave early, the ${b.name}, which is where most games lose people. If you are close to launch, the ${c.name}. Each fee is credited toward the next package within ${storeCatalog.creditDays} days.`],
+  ['Can I pay by invoice or purchase order?', 'Yes. Use "Need an invoice or purchase order?" under any package, or the contact page. I send an invoice in USD with your PO number, and the start date is held once it is paid.'],
+  ['Is my build kept confidential?', 'Yes. Tick the NDA box in the intake form and I send a mutual NDA before I open anything. Builds are never shared or used in samples; the samples are made on our own game.'],
   ['Which platforms and engines?', 'Mobile, PC, console and web. I have shipped UI in Unreal and Unity and build in Godot and for the web, so fixes come with notes your engineers can use.'],
-  ['Can I ask a question before buying?', 'Yes. Send a message from the contact page and I reply myself.'],
+  ['Will this improve my retention or revenue?', 'An audit tells you where players hit friction and what to fix first, ranked by impact and effort. The results depend on what you ship, so I do not promise numbers. Your analytics will tell you what changed.'],
   ['Do you use AI?', 'Deliverables are designed and reviewed by me. See how I use AI in the services terms.'],
-  ['Can I pay by invoice?', 'Packages are paid in full at checkout by card. Larger scopes, and buyers in Canada for now, are invoiced after a short call.'],
+  ['Can I ask a question before buying?', 'Yes. Send a message from the contact page and I reply myself.'],
 ];
+
+const site = Astro.site!.href.replace(/\/$/, '');
+const catalogSchema = {
+  '@context': 'https://schema.org', '@type': 'ProfessionalService', name: 'Strategic Sloth: game UX audits', url: `${site}/packages/`,
+  description: 'Fixed-price game UX audits and game UI design services by a senior game UX consultant.',
+  areaServed: 'Worldwide', serviceType: ['Game UX audit', 'FTUE audit', 'Game UI design services', 'Game UX consulting'],
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Game UX audits', itemListElement: starters.map((p) => ({
+    '@type': 'Offer', price: String(p.usd), priceCurrency: 'USD', url: `${site}${packageHref(p.sku)}`,
+    itemOffered: { '@type': 'Service', name: p.name, description: p.summary },
+  })) },
+};
 ---
-<StudioLayout title="Game UX Audits and UI Packages, Fixed Price | Strategic Sloth" description="Stop losing players to confusing menus and tutorials. Fixed-price game UX audits from US$490 by a senior game UI designer. Pay online, see a full sample first." schema={[breadcrumbSchema([['Home', '/'], ['Packages', '/packages/']])]}>
-<section class="b-intro container store-hero">
-  <p class="eyebrow">SENIOR GAME UX · FIXED PRICES · NO AGENCY OVERHEAD</p>
-  <h1>Stop losing players <em>to your UI.</em></h1>
-  <p class="lede">Confusing menus, tutorials that explain too much and screens nobody reads cost you players every day. Get a clear, ranked list of what to fix, or the fixed screens themselves, from a designer with {years} years in games.</p>
-  <p class="store-hero-cta"><a class="button" href="#start">See the packages <span>→</span></a> <a class="button ghost" href="/packages/ftue-audit/sample/">See a sample audit <span>→</span></a></p>
-  <p class="store-trust">Fixed price · Pay online, no sales call · NDA available · You own the work</p>
+<StudioLayout focus title="Game UX Audit & FTUE Audit, Fixed Price | Game UX Consultant | Strategic Sloth" description={`Fixed-price game UX audits from ${usd(a.usd)}: Screen Review, FTUE Audit and full UI & UX Audit by a senior game UX consultant with ${years} years in games. See a full sample before you buy.`} schema={[catalogSchema, breadcrumbSchema([['Home', '/'], ['Packages', '/packages/']])]}>
+<div data-store-api={storeApi}>
+<section class="container store-hero">
+  <p class="eyebrow">GAME UX AUDITS · FIXED PRICE · SENIOR DESIGNER</p>
+  <h1>Find the friction <em>that costs you players.</em></h1>
+  <p class="lede">Players who get lost in a tutorial, a menu or a store screen play less, spend less and do not come back. A game UX audit shows you where they struggle and what to fix first, ranked by impact and effort.</p>
+  <p class="store-hero-by">By Rémi Couture, {years} years in game UI and UX: Club Penguin at Disney, MechWarrior 5, Dauntless, Squad, and UX Director across nine studios at AppLovin.</p>
+  <div class="store-hero-cta">
+    <a class="button store-primary" href={packageHref(a.sku)} data-track="cta_click" data-track-location="store_hero_primary">Get your game reviewed, {usd(a.usd)} <span>→</span></a>
+    <a class="button ghost" href="#start" data-track="cta_click" data-track-location="store_hero_compare">3 audits: {usd(a.usd)} · {usd(b.usd)} · {usd(c.usd)} ↓</a>
+    <a class="store-hero-sample" href={`${packageHref(a.sku)}sample/`} data-track="sample_click" data-track-location="store_hero_sample">or read a full sample first →</a>
+  </div>
+  <ul class="store-trust-row">{trust.map(([t, d]) => <li><strong>{t}</strong><span>{d}</span></li>)}</ul>
 </section>
 
-<section class="container store-credits" aria-label="Where Rémi has worked">
-  <p class="eyebrow">WHERE I HAVE WORKED</p>
+
+
+<section class="b-sage store-start" id="start"><div class="container">
+  <div class="store-start-head"><h2>Three game UX audits. <em>Fixed prices.</em></h2><p>Start with the {a.name} if one screen worries you. Most games lose players in the first session, so the {b.name} is the one I recommend. Each fee is credited toward the next package within {storeCatalog.creditDays} days.</p></div>
+  <div class="b-packages store-grid">{starters.map((p) => <StoreCard p={p} featured={p.sku === 'ftue-audit'} />)}</div>
+  <p class="store-grid-note">Prices in US dollars, before tax. Card payment through Stripe, or <a href="/contact/?payment=invoice#enquiry" data-track="cta_click" data-track-location="store_invoice_general">invoice and purchase order</a> for studios that need one.</p>
+</div></section>
+
+<section class="container store-credits store-credits-after" aria-label="Where Rémi has worked">
+  <p class="store-credits-head"><strong>{years} years in game UI and UX.</strong> Studios and games I have worked on:</p>
   <ul>{credits.map(([s, w]) => <li><strong>{s}</strong><span>{w}</span></li>)}</ul>
   <p class="store-fine">Past studio roles and agency client work, not Strategic Sloth clients. <a href={RESUME_URL} target="_blank" rel="noopener">Full résumé ↗</a></p>
 </section>
 
-<section class="b-section container tight" id="work">
-  <div class="b-head"><div><p class="eyebrow">WORK FROM MY CAREER</p><h2>Work you can<br><em>look at.</em></h2></div><p>Real screens from games I worked on, with my role on each. <a class="text-link" href="/services/game-ui/#credits">See every credit <span>→</span></a></p></div>
-  <div class="store-showcase">{showcase.map((t) => (
-    <figure><img src={t.images[0]} alt={`${t.title}: ${t.line}`} loading="lazy" /><figcaption><strong>{t.title}</strong><span>{t.role} · {t.studio}</span><span>{t.line}</span></figcaption></figure>
-  ))}</div>
-</section>
-
-<section class="b-section container tight" id="familiar">
-  <div class="b-head"><div><p class="eyebrow">SOUND FAMILIAR?</p><h2>Pick the problem.<br><em>We start there.</em></h2></div></div>
-  <div class="store-familiar">{familiar.map(([t, d, sku]) => {
-    const p = sku === 'dedicated' ? null : storePackage(sku);
-    const href = p ? (p.live ? packageHref(p.sku) : `#pkg-${p.sku}`) : '#dedicated';
-    return <a href={href}><strong>{t}</strong><span>{d}</span><em>{p ? `${p.name}, ${usd(p.usd)}` : `${dedicated.name}, from ${usd(dedicated.halfTime.usd)}/mo`} →</em></a>;
-  })}</div>
-</section>
-
-<section class="container store-free"><a href="/ux-checklist/" data-track="cta_click" data-track-location="store_free_checklist"><span class="eyebrow">NOT READY TO BUY?</span><strong>Get the free Game UX Launch Checklist</strong><span>50 checks to run on your own build. Printable.</span><b>→</b></a></section>
-
-<section class="b-sage b-section tight" id="start"><div class="container">
-  <div class="b-head"><div><p class="eyebrow">START SMALL</p><h2>Find out<br><em>what to fix first.</em></h2></div><p>Each audit fee is credited if you move on to the next package within {storeCatalog.creditDays} days. Every audit has a full sample you can read before you buy.</p></div>
-  <div class="b-packages store-grid">{starters.map((p) => <StoreCard p={p} featured={p.sku === 'ui-ux-audit'} />)}</div>
-</div></section>
-
 <section class="b-section container tight" id="compare">
-  <div class="b-head"><div><p class="eyebrow">COMPARE THE AUDITS</p><h2>Which one<br><em>do you need?</em></h2></div><p>Not sure? Start with the Screen Review. Its fee is credited if you move up within {storeCatalog.creditDays} days.</p></div>
+  <div class="b-head"><div><p class="eyebrow">COMPARE THE AUDITS</p><h2>Which one<br><em>do you need?</em></h2></div></div>
   <div class="store-compare-wrap"><table class="store-compare">
-    <thead><tr><th></th>{[a, b, c].map((p) => <th><a href={packageHref(p.sku)}>{p.name}</a></th>)}</tr></thead>
+    <thead><tr><th></th>{[a, b, c].map((p) => <th><a href={packageHref(p.sku)} data-track="cta_click" data-track-location={`store_compare_${p.sku}`}>{p.name}</a>{p.sku === 'ftue-audit' && <span class="store-rec">Recommended</span>}</th>)}</tr></thead>
     <tbody>{rows.map(([label, ...cells]) => <tr><th scope="row">{label}</th>{cells.map((x) => <td>{x}</td>)}</tr>)}</tbody>
+    <tfoot><tr><th></th>{[a, b, c].map((p) => <td><a class="button small" href={packageHref(p.sku)} data-track="cta_click" data-track-location={`store_compare_buy_${p.sku}`}>Choose <span>→</span></a></td>)}</tr></tfoot>
   </table></div>
 </section>
 
+<section class="b-section container tight" id="before-after">
+  <div class="b-head"><div><p class="eyebrow">BEFORE AND AFTER</p><h2>One finding,<br><em>fixed on the screen.</em></h2></div><p>A real build, the problem I found, and the sketch I would hand your team.</p></div>
+  <StoreBeforeAfter />
+</section>
+
+<section class="b-section container tight" id="samples">
+  <div class="store-peek">
+    <figure class="store-peek-shot"><img src={peekFrame.src} width={peekFrame.w} height={peekFrame.h} alt={`Tropic Tumble: ${peekFrame.caption}`} loading="lazy" />{peekFrame.pins.filter((p) => p.n === 8).map((pin) => <i aria-hidden="true" style={`left:${pin.x}%;top:${pin.y}%`}>{pin.n}</i>)}</figure>
+    <div>
+      <p class="eyebrow">SAMPLE REPORTS</p>
+      <h2>Read a full audit<br><em>before you buy.</em></h2>
+      <p>Each audit has a complete sample made on Tropic Tumble, our own game, so client work stays private. Here is one finding:</p>
+      <div class="store-peek-card">
+        <p class="store-peek-tags"><span>High impact</span><span>Medium effort</span></p>
+        <h3>{peekFinding.title}</h3>
+        <p><strong>What I see.</strong> {peekFinding.problem}</p>
+        <p><strong>Fix.</strong> {peekFinding.fix}</p>
+      </div>
+      <div class="store-sample-links">{starters.filter((p) => sampleFor(p.sku)).map((p) => <a href={`${packageHref(p.sku)}sample/`} data-track="sample_click" data-track-location={`store_samples_${p.sku}`}><strong>Sample {p.name}</strong><span>{sampleFor(p.sku)!.findings.length} findings · {usd(p.usd)}</span><b>→</b></a>)}</div>
+      <div class="store-walk"><p class="store-card-label">Recorded walkthrough</p><StoreWalkthrough s={walk} name={storePackage(walk.sku)!.name} /></div>
+    </div>
+  </div>
+</section>
+
 <section class="b-sage b-section tight" id="credit"><div class="container store-credit-band">
-  <div><p class="eyebrow">START SMALL, KEEP WHAT YOU PAID</p><h2>Your first fee<br><em>counts toward the next.</em></h2>
-  <p>Buy the next package in the series within {storeCatalog.creditDays} days of delivery and the fee you paid comes off. The code comes with your delivery. One credit per package, toward the next one: Screen Review to FTUE Audit, FTUE Audit to UI &amp; UX Audit, UI &amp; UX Audit to Flow Redesign. Credits do not add up across several packages.</p></div>
+  <div><p class="eyebrow">START SMALL, KEEP WHAT YOU PAID</p><h2>Your audit fee<br><em>counts toward the next.</em></h2>
+  <p>Move up within {storeCatalog.creditDays} days of delivery and the fee you paid comes off the next package. The code comes with your delivery: {a.name} → {b.name} → {c.name} → Flow Redesign. One credit per package; credits do not stack.</p></div>
   <dl class="store-credit-math">
     <div><dt>{ex.x.name}, paid</dt><dd>{usd(ex.x.usd)}</dd></div>
     <div><dt>{ex.y.name}</dt><dd>{usd(ex.y.usd)}</dd></div>
@@ -132,41 +164,20 @@ const faqs: [string, string][] = [
   </dl>
 </div></section>
 
-<section class="b-section container tight" id="inside">
-  <div class="store-peek">
-    <figure class="store-peek-shot"><img src={peekFrame.src} width={peekFrame.w} height={peekFrame.h} alt={`Tropic Tumble: ${peekFrame.caption}`} loading="lazy" />{peekFrame.pins.filter((p) => p.n === 8).map((pin) => <i aria-hidden="true" style={`left:${pin.x}%;top:${pin.y}%`}>{pin.n}</i>)}</figure>
-    <div>
-      <p class="eyebrow">INSIDE A DELIVERABLE</p>
-      <h2>Real findings,<br><em>on a real game.</em></h2>
-      <p>Here is one of the ten findings from the sample FTUE Audit, made on Tropic Tumble, our own game.</p>
-      <div class="store-peek-card">
-        <p class="store-peek-tags"><span>High impact</span><span>Medium effort</span></p>
-        <h3>{peekFinding.title}</h3>
-        <p><strong>What I see.</strong> {peekFinding.problem}</p>
-        <p><strong>Fix.</strong> {peekFinding.fix}</p>
-      </div>
-      <p class="store-peek-links">{starters.filter((p) => sampleFor(p.sku)).map((p) => <a class="text-link" href={`${packageHref(p.sku)}sample/`}>Sample {p.name} <span>→</span></a>)}</p>
-    </div>
-  </div>
-</section>
-
-<section class="b-section tight" id="fix"><div class="container">
-  <div class="b-head"><div><p class="eyebrow">THEN FIX IT</p><h2>Redesigns and kits,<br><em>at a fixed price.</em></h2></div><p>Bigger builds, such as a vertical slice in your engine, are quoted on the <a class="text-link" href="/pricing/">pricing page <span>→</span></a></p></div>
-  <div class="b-packages store-grid store-grid-2">{fixers.map((p) => <StoreCard p={p} />)}</div>
-</div></section>
-
 <section class="b-section container" id="designer">
   <div class="store-founder">
-    <div class="store-founder-photo"><FounderPortrait alt="Rémi Couture, founder of Strategic Sloth" /></div>
+    <div class="store-founder-photo"><FounderPortrait alt="Rémi Couture, game UX consultant and founder of Strategic Sloth" /></div>
     <div>
-      <p class="eyebrow">MEET YOUR DESIGNER</p>
+      <p class="eyebrow">YOUR GAME UX CONSULTANT</p>
       <h2>You work with me,<br><em>start to finish.</em></h2>
-      <p>I am Rémi Couture, founder of Strategic Sloth. I started in games in 2006 as an illustrator on Club Penguin at Disney, then spent the next years designing game UI and UX: MechWarrior 5 at Piranha Games, Dauntless at Phoenix Labs, three years on Squad at Offworld, and UX Director across nine mobile studios at AppLovin.</p>
-      <p>When you buy a package, I do the work. No junior designers or account managers. Direct communication, no unnecessary meetings.</p>
+      <p>I am Rémi Couture. I started in games in 2006 on Club Penguin at Disney, then designed game UI and UX on MechWarrior 5 at Piranha Games, Dauntless at Phoenix Labs and Squad at Offworld, and was UX Director across nine mobile studios at AppLovin. When you buy an audit, I do the work myself.</p>
       <div class="store-quotes">{said.map((q) => <blockquote><p>“{q.text}”</p><footer><strong>{q.name}</strong>, {q.relation}</footer></blockquote>)}</div>
-      <p class="store-fine">Quoted from LinkedIn recommendations. <a href={RECOMMENDATIONS_URL} target="_blank" rel="noopener">Read them all ↗</a> &nbsp; <a href="/studio/">About the studio →</a></p>
+      <p class="store-fine">Quoted from LinkedIn recommendations. <a href={RECOMMENDATIONS_URL} target="_blank" rel="noopener">Read them all ↗</a></p>
     </div>
   </div>
+  <div class="store-showcase">{showcase.map((t) => (
+    <figure><img src={t.images[0]} alt={`${t.title}: ${t.line}`} loading="lazy" /><figcaption><strong>{t.title}</strong><span>{t.role} · {t.studio}</span></figcaption></figure>
+  ))}</div>
 </section>
 
 <section class="b-section container tight" id="promises">
@@ -174,86 +185,108 @@ const faqs: [string, string][] = [
   <div class="store-promises">{promises.map(([t, d]) => <div><strong>{t}</strong><span>{d}</span></div>)}</div>
 </section>
 
-<section class="b-night b-section tight" id="dedicated"><div class="container">
-  <div class="b-head"><div><p class="eyebrow">NEED ME IN YOUR TEAM?</p><h2>{dedicated.name},<br><em>from {usd(dedicated.halfTime.usd)} a month.</em></h2></div><p>Senior design time without a full-time hire. Half time at {dedicated.halfTime.hours.toLowerCase()}, or full time at {usd(dedicated.fullTime.usd)} a month ({dedicated.fullTime.term.toLowerCase()}). Billed monthly in advance through Strategic Sloth as a contractor. It starts with a short call to agree on the scope, the tools and the start date.</p></div>
-  <a class="button light" href="/contact/?engagement=partner#enquiry">Book a call <span>↗</span></a>
-</div></section>
+<section class="container store-free"><a href="/ux-checklist/" data-track="cta_click" data-track-location="store_free_checklist"><span class="eyebrow">NOT READY TO BUY?</span><strong>Get the free Game UX Launch Checklist</strong><span>50 checks to run on your own build. Free, by email.</span><b>→</b></a></section>
 
-<section class="b-section container">
-  <div class="b-head"><div><p class="eyebrow">HOW IT WORKS</p><h2>Simple process.<br><em>Clear dates.</em></h2></div><p>I take one package at a time, so capacity is real. The date on each package is the next day I can start. If it is more than three weeks out, join the waitlist and I will email you when a slot opens.</p></div>
+<section class="b-section container" id="how">
+  <div class="b-head"><div><p class="eyebrow">HOW IT WORKS</p><h2>Simple process.<br><em>Clear dates.</em></h2></div><p>I take one package at a time, so the start date on each package is real. If it is more than three weeks out, join the waitlist and I email you when a slot opens.</p></div>
   <ol class="store-steps">
-    <li><strong>Choose and pay</strong><span>Pick a package and pay securely with Stripe.</span></li>
-    <li><strong>Send your intake</strong><span>A short form with your build and goals, about 10 minutes. Ask for an NDA here.</span></li>
-    <li><strong>Get your dates</strong><span>A confirmation with your start and delivery dates.</span></li>
+    <li><strong>Choose and pay</strong><span>Card through Stripe, or ask for an invoice or PO.</span></li>
+    <li><strong>Send your intake</strong><span>About 10 minutes: your build and goals. Ask for an NDA here.</span></li>
+    <li><strong>Get your dates</strong><span>A confirmation email with your start and delivery dates.</span></li>
     <li><strong>I deliver</strong><span>On the date, with a credit toward the next package.</span></li>
   </ol>
 </section>
 
-<Faq items={faqs} title="Before you buy." />
-<section class="b-night b-section store-final"><div class="container">
-  <p class="eyebrow">LET'S MAKE YOUR GAME EASIER TO PLAY</p>
-  <h2>You built the game.<br><em>Let's make sure players get it.</em></h2>
-  <p>{years} years in games, on your project, at a fixed price and without an agency in between.</p>
-  <p class="store-hero-cta"><a class="button light" href={packageHref('screen-review')}>Start with a {usd(storePackage('screen-review')!.usd)} Screen Review <span>→</span></a> <a class="button ghost-light" href="/contact/?engagement=package-question#enquiry">Ask me about your game <span>↗</span></a></p>
-  <p class="store-trust">Fixed price · NDA available · You work with me directly</p>
+<section class="b-section tight" id="fix"><div class="container">
+  <div class="b-head"><div><p class="eyebrow">AFTER THE AUDIT</p><h2>Game UI design services,<br><em>at a fixed price.</em></h2></div><p>Redesigns and kits by message for now. Bigger builds are quoted on the <a class="text-link" href="/pricing/">pricing page <span>→</span></a></p></div>
+  <div class="b-packages store-grid store-grid-2">{fixers.map((p) => <StoreCard p={p} />)}</div>
+  <p class="store-grid-note">Need me in your team? {dedicated.name} from {usd(dedicated.halfTime.usd)} a month, month to month. <a href="/contact/?engagement=partner#enquiry">Book a call ↗</a></p>
 </div></section>
+
+<div id="faq"><Faq items={faqs} title="Before you buy." /></div>
+
+<section class="b-night b-section store-final"><div class="container">
+  <p class="eyebrow">START THIS WEEK</p>
+  <h2>You built the game.<br><em>Let's make sure players get it.</em></h2>
+  <p class="store-hero-cta"><a class="button light" href={packageHref(a.sku)} data-track="cta_click" data-track-location="store_final_primary">Get your game reviewed, {usd(a.usd)} <span>→</span></a> <a class="button ghost-light" href={packageHref(b.sku)} data-track="cta_click" data-track-location="store_final_ftue">{b.name}, {usd(b.usd)} <span>→</span></a></p>
+  <p class="store-trust">Fixed price · Confidential · Delivered in {a.turnaroundDays} to {c.turnaroundDays} business days · No commitment</p>
+</div></section>
+
+<div class="store-sticky" data-store-sticky hidden>
+  <span><strong>{a.name}</strong> {usd(a.usd)} · {a.turnaroundDays} days</span>
+  <a class="button" href={packageHref(a.sku)} data-track="cta_click" data-track-location="store_sticky_mobile">Get reviewed <span>→</span></a>
+</div>
+</div>
 </StudioLayout>
-<script>import '../../utils/store-client';</script>
+<script>
+  import '../../utils/store-client';
+  import { trackStudioEvent } from '../../utils/studio-tracking';
+  // Package views: once per package per page view, when at least half the card is on screen.
+  const seen = new Set<string>();
+  const views = new IntersectionObserver((entries) => entries.forEach((e) => {
+    const el = e.target as HTMLElement; const sku = el.dataset.pkgView!;
+    if (!e.isIntersecting || seen.has(sku)) return;
+    seen.add(sku); views.unobserve(el);
+    trackStudioEvent('view_item', { location: 'store_hub', item_id: sku, value: Number(el.dataset.pkgPrice), currency: 'USD' });
+  }), { threshold: 0.5 });
+  document.querySelectorAll<HTMLElement>('[data-pkg-view]').forEach((el) => views.observe(el));
+  // Mobile buy bar: shown once the hero buttons scroll away, hidden while the package cards or the final CTA are on screen.
+  const bar = document.querySelector<HTMLElement>('[data-store-sticky]');
+  const watch = [...document.querySelectorAll<HTMLElement>('.store-hero-cta, #start .store-grid, .store-final')];
+  if (bar && watch.length) {
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+      bar.hidden = visible.size > 0;
+    });
+    watch.forEach((el) => io.observe(el));
+  }
+</script>
 <style>
-  .store-hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 14px}
+  .store-hero{padding:32px 0 32px}
+  .store-start{padding:40px 0 64px}
+  .store-start-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:30px}
+  .store-start-head h2{font-size:clamp(28px,3vw,40px);line-height:1.1;margin:0}
+  .store-start-head p{font-size:15px;line-height:1.6;color:var(--muted);margin:0}
+  .store-hero h1{font-size:clamp(36px,4.8vw,64px);line-height:1.02;margin:8px 0 16px;max-width:16ch}
+  .store-hero .lede{max-width:62ch;font-size:clamp(17px,1.6vw,20px);line-height:1.6;margin:0}
+  .store-hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:24px 0 24px}
+  .store-hero-sample{font-size:14px;color:var(--muted)}
   .store-hero-cta .ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+  .store-hero-by{font-size:14px;color:var(--muted);margin:12px 0 0;max-width:80ch}
+  .store-primary{font-size:17px;padding:16px 24px}
+  .store-hero-sub{font-size:14px;color:var(--muted);margin:0 0 26px}
+  .store-hero-sub a{color:inherit}
+  .store-trust-row{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .store-trust-row li{background:var(--paper,#f6f4ec);padding:14px 16px;display:grid;gap:2px}
+  .store-trust-row strong{font-size:14px}
+  .store-trust-row span{font-size:12px;color:var(--muted)}
   .store-trust{font-size:13px;color:var(--muted);margin:0}
-  .store-credits{padding-bottom:20px}
-  .store-credits ul{list-style:none;padding:0;margin:14px 0 12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .store-credits li{background:var(--paper,#f6f4ec);padding:16px;display:grid;gap:4px}
-  .store-credits strong{font-size:16px}
+  .store-credits{padding:8px 0 36px}
+  .store-credits-after{padding:44px 0 8px}
+  .store-credits-head{font-size:15px;margin:0}
+  .store-credits ul{list-style:none;padding:0;margin:12px 0 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .store-credits li{background:var(--paper,#f6f4ec);padding:14px 16px;display:grid;gap:3px}
+  .store-credits strong{font-size:15px}
   .store-credits span{font-size:12px;color:var(--muted)}
   .store-fine{font-size:12px;color:var(--muted);margin:0}
   .store-fine a{color:inherit}
-  .store-showcase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-  .store-showcase figure{margin:0}
-  .store-showcase img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
-  .store-showcase figcaption{display:grid;gap:3px;margin-top:10px;font-size:13px;line-height:1.45;color:var(--muted)}
-  .store-showcase strong{font-size:16px;color:var(--ink)}
-  .store-credit-band{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;align-items:center}
-  .store-credit-band h2{font-size:clamp(30px,3.6vw,44px);margin:6px 0 16px}
-  .store-credit-band p{font-size:15px;line-height:1.7}
-  .store-credit-math{margin:0;background:#fff;border-radius:16px;padding:10px 24px;border:1px solid var(--line)}
-  .store-credit-math div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
-  .store-credit-math dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
-  .store-credit-math .total{border-bottom:0;font-size:22px}
-  .store-credit-math .total dd{color:#4c5d3b}
-  .store-promises{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-  .store-promises div{display:grid;gap:6px;align-content:start;padding:18px 20px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.55}
-  .store-promises strong{font-size:16px}
-  .store-promises span{color:var(--muted)}
-  .store-final{text-align:center}
-  .store-final h2{font-size:clamp(32px,4.4vw,56px);margin:8px 0 16px}
-  .store-final .store-hero-cta{justify-content:center}
-  .store-final .ghost-light{background:transparent;border:1px solid currentColor}
-  .store-final .store-trust{color:inherit;opacity:.7}
-  .store-free{padding-bottom:40px}
-  .store-free a{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:18px 22px;border:1px dashed #647652;border-radius:12px;color:inherit;text-decoration:none}
-  .store-free a:hover{background:#f0f2e8}
-  .store-free strong{font-size:18px}
-  .store-free span:not(.eyebrow){color:var(--muted);font-size:14px}
-  .store-free b{margin-left:auto;font-size:20px}
-  .store-familiar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-  .store-familiar a{display:grid;gap:8px;align-content:start;padding:20px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;line-height:1.5}
-  .store-familiar a:hover{border-color:#647652}
-  .store-familiar strong{font-size:18px;line-height:1.3}
-  .store-familiar span{font-size:14px;color:var(--muted)}
-  .store-familiar em{font-style:normal;font-size:13px;font-weight:600;color:#4c5d3b;margin-top:6px}
-  .store-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .store-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
   .store-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .store-compare-wrap{overflow-x:auto}
-  .store-compare{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+  .store-grid-note{font-size:13px;color:var(--muted);margin:22px 0 0}
+  .store-grid-note a{color:inherit}
+  .store-rec{display:block;width:max-content;margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--ink);color:#fff}
+  .store-compare-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .store-compare{width:100%;border-collapse:collapse;font-size:15px;min-width:600px}
   .store-compare th,.store-compare td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .store-compare thead th{font-size:17px}
   .store-compare thead a{color:inherit}
-  .store-compare tbody th{font-weight:500;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em;width:22%}
-  .store-compare td:nth-child(4),.store-compare thead th:nth-child(4){background:#eef1e6}
-  .store-peek{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:56px;align-items:center}
+  .store-compare tbody th,.store-compare tfoot th{font-weight:500;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:22%}
+  .store-compare th[scope=row],.store-compare thead th:first-child,.store-compare tfoot th{position:sticky;left:0;background:var(--paper,#f6f4ec);z-index:1}
+  .store-compare td:nth-child(3),.store-compare thead th:nth-child(3){background:#eef1e6}
+  .store-compare tfoot td,.store-compare tfoot th{border-bottom:0}
+  .store-compare .button.small{padding:9px 14px;font-size:13px}
+  .store-peek{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:56px;align-items:start}
   .store-peek-shot{position:relative;margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
   .store-peek-shot img{display:block;width:100%;height:auto}
   .store-peek-shot i{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#e2552b;color:#fff;font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
@@ -263,8 +296,22 @@ const faqs: [string, string][] = [
   .store-peek-card p{margin:0 0 8px}
   .store-peek-tags span{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#eceee4;margin-right:6px}
   .store-peek-tags span:first-child{background:#f6d9cc;color:#7a2e12}
-  .store-peek-links{display:flex;flex-wrap:wrap;gap:20px}
-  .store-founder{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:56px;align-items:start}
+  .store-sample-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .store-sample-links a{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}
+  .store-sample-links a:hover{border-color:#647652}
+  .store-sample-links span{grid-column:1;font-size:12px;color:var(--muted)}
+  .store-sample-links b{grid-row:1/3;grid-column:2;align-self:center}
+  .store-walk{margin-top:28px}
+  .store-card-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .store-credit-band{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;align-items:center}
+  .store-credit-band h2{font-size:clamp(30px,3.6vw,44px);margin:6px 0 16px}
+  .store-credit-band p{font-size:15px;line-height:1.7}
+  .store-credit-math{margin:0;background:#fff;border-radius:16px;padding:10px 24px;border:1px solid var(--line)}
+  .store-credit-math div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .store-credit-math dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+  .store-credit-math .total{border-bottom:0;font-size:22px}
+  .store-credit-math .total dd{color:#4c5d3b}
+  .store-founder{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:56px;align-items:start}
   .store-founder-photo :global(img){width:100%;height:auto;border-radius:16px;aspect-ratio:1;object-fit:cover}
   .store-founder h2{font-size:clamp(30px,3.6vw,44px);margin:6px 0 18px}
   .store-founder p{font-size:16px;line-height:1.7}
@@ -272,11 +319,42 @@ const faqs: [string, string][] = [
   .store-quotes blockquote{margin:0;padding:18px 20px;background:#e9edde;border-radius:12px}
   .store-quotes blockquote p{font-size:14px;line-height:1.6;margin:0 0 10px}
   .store-quotes footer{font-size:12px;color:var(--muted)}
+  .store-showcase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
+  .store-showcase figure{margin:0}
+  .store-showcase img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
+  .store-showcase figcaption{display:grid;gap:3px;margin-top:10px;font-size:13px;line-height:1.45;color:var(--muted)}
+  .store-showcase strong{font-size:15px;color:var(--ink)}
+  .store-promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .store-promises div{display:grid;gap:6px;align-content:start;padding:18px 20px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.55}
+  .store-promises strong{font-size:16px}
+  .store-promises span{color:var(--muted)}
+  .store-free{padding-bottom:40px}
+  .store-free a{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:18px 22px;border:1px dashed #647652;border-radius:12px;color:inherit;text-decoration:none}
+  .store-free a:hover{background:#f0f2e8}
+  .store-free strong{font-size:18px}
+  .store-free span:not(.eyebrow){color:var(--muted);font-size:14px}
+  .store-free b{margin-left:auto;font-size:20px}
   .store-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;counter-reset:s}
   .store-steps li{counter-increment:s;display:grid;gap:8px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;line-height:1.6}
   .store-steps li::before{content:counter(s, decimal-leading-zero);font-size:12px;color:var(--muted);letter-spacing:.1em}
   .store-steps strong{font-size:17px}
-  @media(max-width:1000px){.store-credits ul{grid-template-columns:repeat(3,minmax(0,1fr))}.store-showcase,.store-promises{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:900px){.store-grid,.store-grid-2,.store-steps,.store-familiar,.store-quotes,.store-promises{grid-template-columns:1fr}.store-credit-band{grid-template-columns:1fr;gap:28px}.store-peek,.store-founder{grid-template-columns:1fr;gap:28px}.store-peek-shot,.store-founder-photo{max-width:280px}}
-  @media(max-width:560px){.store-credits ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .store-final{text-align:center}
+  .store-final h2{font-size:clamp(32px,4.4vw,56px);margin:8px 0 16px}
+  .store-final .store-hero-cta{justify-content:center}
+  .store-final .ghost-light{background:transparent;border:1px solid currentColor}
+  .store-final .store-trust{color:inherit;opacity:.7}
+  .store-sticky{display:none}
+  @media(max-width:1000px){.store-credits ul{grid-template-columns:repeat(3,minmax(0,1fr))}.store-trust-row{grid-template-columns:repeat(3,minmax(0,1fr))}.store-showcase{grid-template-columns:repeat(2,minmax(0,1fr))}.store-sample-links{grid-template-columns:1fr}}
+  @media(max-width:900px){.store-grid,.store-grid-2,.store-steps,.store-quotes,.store-promises{grid-template-columns:1fr}.store-grid{gap:28px}.store-credit-band{grid-template-columns:1fr;gap:28px}.store-peek,.store-founder{grid-template-columns:1fr;gap:28px}.store-peek-shot,.store-founder-photo{max-width:260px}}
+  @media(max-width:760px){
+    .store-start{padding:40px 0 48px}.store-start-head{grid-template-columns:1fr;gap:12px}
+    .store-hero{padding:32px 0 20px}
+    .store-hero-cta .button{flex:1 1 100%;justify-content:center;text-align:center}
+    .store-trust-row{grid-template-columns:1fr 1fr}.store-trust-row li:last-child{grid-column:1/-1}
+    .store-credits ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .store-sticky{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fbfaf5;border-top:1px solid var(--line);box-shadow:0 -8px 24px #1c241a14;font-size:14px}
+    .store-sticky[hidden]{display:none}
+    :global(body:has(.store-sticky:not([hidden])) .cb){bottom:84px}
+    .store-sticky .button{padding:11px 16px;font-size:14px;white-space:nowrap}
+  }
 </style>

@@ -24,7 +24,9 @@ export type Sample = {
   scope: string;
   setup: string[];
   verdict: string;
-  video: { length: string; chapters: [string, string][] };
+  // Add src (an .mp4 or .webm under /media/store-samples/) and a poster frame to publish a recorded walkthrough;
+  // without src the pages show the outline only.
+  video: { length: string; chapters: [string, string][]; src?: string; poster?: string; captions?: string };
   frames: Record<string, Frame>;
   findings: Finding[];
   markups?: Markup[];

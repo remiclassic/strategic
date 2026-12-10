@@ -1,0 +1,33 @@
+---
+// The recorded walkthrough of a sample audit. With video.src set in store-samples.ts it plays the recording
+// (loaded only when the visitor presses play); without it, it shows the outline so the page never shows a dead player.
+import type { Sample } from '../../data/store-samples';
+const { s, name } = Astro.props as { s: Sample; name: string };
+const v = s.video;
+---
+{v.src ? (
+  <figure class="walk">
+    <video controls preload="none" playsinline poster={v.poster} data-walkthrough={s.sku}>
+      <source src={v.src} type={v.src.endsWith('.webm') ? 'video/webm' : 'video/mp4'} />
+      {v.captions && <track kind="captions" src={v.captions} srclang="en" label="English" default />}
+    </video>
+    <figcaption>Recorded walkthrough of the sample {name}, {v.length}.</figcaption>
+  </figure>
+) : (
+  <p class="walk-note">Every {name} comes with a narrated screen recording ({v.length}). Here is its outline.</p>
+)}
+<ul class="walk-chapters">{v.chapters.map(([c, t]) => <li><span>{c}</span>{t}</li>)}</ul>
+<script>
+  import { trackStudioEvent } from '../../utils/studio-tracking';
+  document.querySelectorAll<HTMLVideoElement>('video[data-walkthrough]').forEach((el) => {
+    el.addEventListener('play', () => trackStudioEvent('video_start', { location: 'store_walkthrough', package: el.dataset.walkthrough }), { once: true });
+  });
+</script>
+<style>
+  .walk{margin:0 0 16px}
+  .walk video{width:100%;border-radius:12px;background:#10160e;display:block}
+  .walk figcaption,.walk-note{font-size:13px;color:var(--muted);margin:8px 0 16px}
+  .walk-chapters{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}
+  .walk-chapters li{display:grid;grid-template-columns:64px 1fr;gap:12px}
+  .walk-chapters span{color:var(--muted);font-variant-numeric:tabular-nums}
+</style>

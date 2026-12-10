@@ -157,6 +157,12 @@ describe('checklist lead', () => {
     expect(cleanLead({ email: 'a@b.co', tips: true }).tips).toBe(true);
     expect(checklistEmail({ name: 'Sam' }, 'https://x/ux-checklist/full/').text).toContain('https://x/ux-checklist/full/');
   });
+  it('sends the course chapter for the game-ux-course source', async () => {
+    const { sampleEmail, SAMPLE_PATH } = await import('../../api/services/lead.js');
+    const mail = sampleEmail({ name: 'Sam' }, `https://x${SAMPLE_PATH}`);
+    expect(mail.subject).toContain('GAME UX');
+    expect(mail.html).toContain(`https://x${SAMPLE_PATH}`);
+  });
 });
 
 describe('delivery and the daily job', () => {

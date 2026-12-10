@@ -1,0 +1,246 @@
+---
+// Sales page for the GAME UX: Beyond the Screen course. Copy and editions live in src/data/game-ux-course.ts.
+// An edition without a checkout URL shows "get notified" and points at the free chapter form.
+import StudioLayout from '../../layouts/StudioLayout.astro';
+import Faq from '../../components/b/Faq.astro';
+import { breadcrumbSchema } from '../../utils/seo';
+import { storeApi, usd } from '../../utils/store';
+import { audience, challenges, compare, course, editions, modules, sloth } from '../../data/game-ux-course';
+import '../../styles/boutique.css';
+
+const years = new Date().getFullYear() - 2006;
+const open = editions.some((e) => e.checkout);
+const from = Math.min(...editions.map((e) => e.usd));
+const p = course.pages;
+const consent = 'Also send me occasional game UX tips and new packages from Strategic Sloth. Unsubscribe any time.';
+const previews: [string, string][] = [
+  ['page-1', 'Chapter opener with the SLOTH steps the chapter leans on'],
+  ['page-2', 'Annotated wireframe of a flawed interface'],
+  ['page-3', 'A proposed solution, presented as a hypothesis'],
+  ['page-4', 'A task flow with its unhappy paths'],
+  ['page-5', 'Exercises and the end-of-chapter checklist'],
+  ['page-6', 'A challenge brief from the challenge files'],
+];
+const stats: [string, string][] = [
+  [p.masterclass ? `${p.masterclass} pages` : '20 chapters', 'illustrated masterclass'],
+  [course.exercises ? `${course.exercises} exercises` : '40+ exercises', 'in the student workbook'],
+  ['12 challenges', 'with worked solutions'],
+  ['1 framework', 'used from the first page to the last'],
+];
+const faqs: [string, string][] = [
+  ['What format is the course?', 'PDF files you download after payment and keep. The masterclass, workbook, challenge files and solutions are separate PDFs so you can print the parts you write on. The Professional and Studio editions add the toolkit files, including a spreadsheet.'],
+  ['Do I need Figma, Unity or Unreal?', 'No. The course is software-agnostic. Every exercise can be done on paper. It teaches how to reason about a design, which applies in any tool or engine.'],
+  ['Is it for beginners?', 'It is written for junior and mid-level game UI/UX designers, and for developers and game designers who do the UX work themselves. You do not need a design degree. You do need to have played and thought about games.'],
+  ['How long does it take?', 'Reading the 20 chapters takes about a working week. Doing the exercises and the 12 challenges properly takes most people several weeks at a few hours a week. It is self-paced and yours to keep.'],
+  ['Are the examples from real games?', 'The worked examples use six fictional games created for the course, with wireframes drawn for teaching. That is on purpose: you cannot look up the answer, so you practice the reasoning.'],
+  ['How do refunds work?', `If the course is not what you expected, ask within ${course.refundDays} days of purchase and you get your money back. Use the support details on your receipt.`],
+  ['Can my studio or school license it?', 'The Studio edition covers up to 10 people in one organization. For more seats, classroom use or an invoice, write from the contact page.'],
+  ['Does it promise a job or better metrics?', 'No. It is an educational resource. What it changes depends on the work you do with it and on your game and players.'],
+];
+const site = Astro.site!.href.replace(/\/$/, '');
+const courseSchema = {
+  '@context': 'https://schema.org', '@type': 'Course', name: course.name, description: course.tagline, url: `${site}/game-ux-course/`,
+  provider: { '@id': `${site}/#studio` }, inLanguage: 'en', educationalLevel: 'Intermediate',
+  hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: 'PT30H' },
+  ...(open ? { offers: editions.filter((e) => e.checkout).map((e) => ({ '@type': 'Offer', name: `${e.name} edition`, price: String(e.usd), priceCurrency: 'USD', category: 'Paid', url: `${site}/game-ux-course/#editions` })) } : {}),
+};
+---
+<StudioLayout title="GAME UX: Beyond the Screen | Game UI/UX Course | Strategic Sloth" description={`A practical game UI/UX course by a designer with ${years} years in games: 20 illustrated chapters, a workbook, 12 design challenges and the SLOTH Framework. Software-agnostic. Free chapter available.`} image="/media/game-ux-course/og.jpg" schema={[courseSchema, breadcrumbSchema([['Home', '/'], ['Learn', '/learn/'], ['GAME UX course', '/game-ux-course/']])]}>
+<div data-store-api={storeApi}>
+<section class="container gx-hero">
+  <div>
+    <p class="eyebrow">STRATEGIC SLOTH · MASTERCLASS 001</p>
+    <h1>Stop designing screens. <em>Start designing experiences.</em></h1>
+    <p class="lede"><strong>{course.name}</strong> is a practical game UI/UX course about how to think, analyze and solve problems like a senior game UX designer. Understand the player, identify the real problem, then design the solution.</p>
+    <p class="gx-by">By Rémi Couture, {years} years in game UI and UX: Club Penguin at Disney, MechWarrior 5, Dauntless, Squad, and UX Director across nine studios at AppLovin.</p>
+    <div class="gx-cta">
+      <a class="button" href="#editions" data-track="cta_click" data-track-location="course_hero_primary">{open ? `Get the course, from ${usd(from)}` : `See the editions, from ${usd(from)}`} <span>→</span></a>
+      <a class="text-link" href="#sample" data-track="cta_click" data-track-location="course_hero_sample">Read Chapter 1 free <span>↓</span></a>
+    </div>
+    {!open && <p class="gx-soon">The course is finished and opens for sale shortly. Read the free chapter now, and tick the box to hear when it opens.</p>}
+  </div>
+  <img class="gx-cover" src="/media/game-ux-course/cover.webp" width="816" height="1056" alt="Cover of GAME UX: Beyond the Screen, by Rémi Couture" fetchpriority="high" />
+</section>
+
+<section class="container"><ul class="gx-stats">{stats.map(([n, l]) => <li><strong>{n}</strong><span>{l}</span></li>)}</ul></section>
+
+<section class="b-section container tight">
+  <div class="b-head"><div><p class="eyebrow">WHAT MAKES IT DIFFERENT</p><h2>It is a course about <em>reasoning.</em></h2></div><p>Most UI courses teach a tool or a style. This one teaches why a screen needs to exist, what problem it solves, how it connects to other systems, and how to tell when it is not working.</p></div>
+  <div class="gx-compare" role="table" aria-label="Traditional UI course compared with this course">
+    <div role="row" class="gx-compare-head"><span role="columnheader">A typical UI course</span><span role="columnheader">This course</span></div>
+    {compare.map(([a, b]) => <div role="row"><span role="cell">{a}</span><span role="cell"><strong>{b}</strong></span></div>)}
+  </div>
+</section>
+
+<section class="b-sage b-section tight"><div class="container">
+  <div class="b-head"><div><p class="eyebrow">ONE REPEATABLE PROCESS</p><h2>The SLOTH <em>Framework.</em></h2></div><p>Five steps, introduced in Chapter 1 and used in every chapter, exercise and challenge after it. It is the process you take back to work.</p></div>
+  <ol class="gx-sloth">{sloth.map(([l, name, text, q]) => <li><b aria-hidden="true">{l}</b><strong>{name}</strong><p>{text}</p><em>{q}</em></li>)}</ol>
+</div></section>
+
+<section class="b-section container tight" id="curriculum">
+  <div class="b-head"><div><p class="eyebrow">THE CURRICULUM</p><h2>20 chapters. <em>Five modules.</em></h2></div><p>Each chapter has the idea, worked examples, common mistakes, exercises, a reusable tool and a checklist.</p></div>
+  <div class="gx-modules">{modules.map((m, i) => <article><p class="eyebrow">MODULE {i + 1}</p><h3>{m.name}</h3><ol start={i * 4 + 1}>{m.chapters.map((c) => <li>{c}</li>)}</ol></article>)}</div>
+</section>
+
+<section class="b-section container tight">
+  <div class="b-head"><div><p class="eyebrow">LOOK INSIDE</p><h2>Illustrated, <em>page by page.</em></h2></div><p>Annotated wireframes, flows and frameworks on almost every spread. These are pages from the course as you receive it.</p></div>
+  <div class="gx-pages">{previews.map(([f, alt]) => <figure><img src={`/media/game-ux-course/${f}.webp`} width="612" height="792" loading="lazy" decoding="async" alt={alt} /><figcaption>{alt}</figcaption></figure>)}</div>
+</section>
+
+<section class="b-sage b-section tight"><div class="container">
+  <div class="b-head"><div><p class="eyebrow">LEARN BY DECIDING</p><h2>12 game UX <em>challenges.</em></h2></div><p>Each one gives you the problem, the evidence, the constraints and a flawed interface. Solve it, then compare your reasoning with a worked solution.</p></div>
+  <ol class="gx-challenges">{challenges.map(([t, d]) => <li><strong>{t}</strong><span>{d}</span></li>)}</ol>
+</div></section>
+
+<section class="b-section container tight" id="editions">
+  <div class="b-head"><div><p class="eyebrow">EDITIONS</p><h2>Pay once. <em>Keep it.</em></h2></div><p>Prices in US dollars. Digital download. {course.refundDays}-day money-back guarantee.</p></div>
+  <div class="gx-editions">{editions.map((e) => <article class:list={['gx-edition', { featured: e.featured }]}>
+    {e.featured && <span class="gx-flag">Most complete for one person</span>}
+    <h3>{e.name}</h3><p class="gx-price"><strong>{usd(e.usd)}</strong></p><p class="gx-for">{e.for}</p>
+    <ul>{e.includes.map((x) => <li>{x}</li>)}</ul>
+    {e.checkout
+      ? <a class="button" href={e.checkout} target="_blank" rel="noopener noreferrer" data-track="checkout_click" data-track-product={`game-ux-${e.id}`} data-track-price={e.usd} data-track-location="course_editions">Get {e.name} · {usd(e.usd)} <span aria-hidden="true">↗</span></a>
+      : <a class="button ghost-soon" href="#sample" data-track="cta_click" data-track-location={`course_notify_${e.id}`}>Get notified when it opens <span aria-hidden="true">↓</span></a>}
+  </article>)}</div>
+  <p class="gx-note">Need more than 10 seats, classroom use, or an invoice? <a href="/contact/?topic=game-ux-course">Write to me</a>.</p>
+</section>
+
+<section class="b-section container tight gx-sample" id="sample">
+  <div>
+    <p class="eyebrow">FREE CHAPTER</p>
+    <h2>Read Chapter 1 <em>before you decide.</em></h2>
+    <p>"Thinking like a game UX designer", in full{p.sample ? `, ${p.sample} pages` : ''}: the five layers of an interface decision, the SLOTH Framework, and a worked example on an inventory players struggle with. It is the same file buyers get.</p>
+    <ul class="gx-who">{audience.map((a) => <li>{a}</li>)}</ul>
+  </div>
+  <form class="ck-form" data-lead novalidate>
+    <h3>Get the free chapter</h3>
+    <p>I email you the link, and it opens right away on this page too.</p>
+    <label><span>Your name <span class="ck-optional">(optional)</span></span><input name="name" autocomplete="given-name" maxlength="80" /></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+    <label class="ck-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <label class="ck-check"><input type="checkbox" name="tips" /> <span>{consent}{!open && ' Includes a note when the course opens.'}</span></label>
+    <button class="button" type="submit">Send me Chapter 1 <span>↓</span></button>
+    <p class="ck-status" data-lead-status role="status" aria-live="polite"></p>
+    <p class="ck-fine">Your email is used to send the chapter and, only if you ticked the box, occasional emails. See the <a href="/legal/privacy/">privacy notice</a>.</p>
+  </form>
+</section>
+
+<section class="b-sage b-section tight"><div class="container gx-author">
+  <img src="/studio-images/remi-founder-photo.jpg" width="320" height="400" loading="lazy" alt="Portrait of Rémi Couture" />
+  <div><p class="eyebrow">THE AUTHOR</p><h2>Rémi Couture</h2>
+  <p>Rémi is a game UX/UI designer and the founder of Strategic Sloth. He started at Club Penguin in 2006 and has worked in game UI, UX and product design for {years} years across twelve studios, including MechWarrior 5 at Piranha Games, Dauntless at Phoenix Labs and Squad at Offworld. At AppLovin he set UX standards across nine mobile game studios as UX Director.</p>
+  <p><a class="text-link" href="/remi-couture/">More about Rémi <span>→</span></a> &nbsp; <a class="text-link" href="/packages/">Game UX audits <span>→</span></a></p></div>
+</div></section>
+
+<Faq items={faqs} title="Before you buy." />
+</div>
+</StudioLayout>
+<script>
+import { trackEvent } from '../../utils/tracking';
+const host = document.querySelector<HTMLElement>('[data-store-api]');
+const api = (host?.dataset.storeApi ?? '').replace(/\/$/, '');
+const form = document.querySelector<HTMLFormElement>('[data-lead]')!;
+const status = form.querySelector<HTMLElement>('[data-lead-status]')!;
+const SAMPLE = '/downloads/game-ux-beyond-the-screen-sample.pdf';
+const show = (url: string) => {
+  status.innerHTML = '';
+  const a = document.createElement('a');
+  a.href = url; a.className = 'button'; a.textContent = 'Open Chapter 1 (PDF) →'; a.target = '_blank'; a.rel = 'noopener';
+  status.append('Done. Check your inbox, or open it now: ', a);
+};
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? '')) { status.textContent = 'Please enter a valid email address.'; return; }
+  const button = form.querySelector('button')!;
+  button.disabled = true;
+  status.textContent = 'Sending…';
+  try {
+    if (!api) throw new Error('no_api');
+    const res = await fetch(`${api}/api/services/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, tips: data.tips === 'on', source: 'game-ux-course' }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? 'failed');
+    trackEvent('generate_lead', { lead_type: 'game_ux_course_sample', tips_opt_in: data.tips === 'on' });
+    show(SAMPLE);
+  } catch (err) {
+    // Never lock the free chapter behind a broken form: open it and say the email did not go out.
+    if ((err as Error).message === 'too_many') { status.textContent = 'Too many tries. Please wait a little and try again.'; button.disabled = false; return; }
+    show(SAMPLE);
+    status.prepend('The email could not be sent, but here is the chapter. ');
+  }
+});
+</script>
+<style>
+  .gx-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:64px;align-items:center;padding-block:80px 50px}
+  .gx-hero h1{font-size:clamp(42px,5.2vw,78px);line-height:1.02;letter-spacing:-.055em;margin:18px 0 24px}
+  .gx-hero h1 em,.gx-sample h2 em{font-style:normal;color:#6b8053}
+  .gx-hero .lede{font-size:19px;max-width:640px}
+  .gx-by{font-size:14px;color:var(--muted);max-width:600px;margin-top:16px}
+  .gx-cta{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-top:30px}
+  .gx-soon{margin-top:22px;font-size:14px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;max-width:560px}
+  .gx-cover{width:100%;height:auto;border-radius:10px;box-shadow:0 30px 60px #2a352133,0 4px 10px #2a35211f;transform:rotate(2deg)}
+  .gx-stats{list-style:none;padding:26px 0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-block:1px solid var(--line)}
+  .gx-stats strong{display:block;font:600 26px Manrope,sans-serif;letter-spacing:-.03em}
+  .gx-stats span{font-size:13px;color:var(--muted)}
+  .gx-compare{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .gx-compare>div{display:grid;grid-template-columns:1fr 1fr}
+  .gx-compare>div+div{border-top:1px solid var(--line)}
+  .gx-compare span{padding:14px 22px;font-size:15px}
+  .gx-compare span:first-child{color:var(--muted)}
+  .gx-compare span:last-child{background:#f1f6e8}
+  .gx-compare-head span{font:700 11px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)!important}
+  .gx-sloth{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .gx-sloth li{background:#2c352a;color:#f1f0e6;border-radius:14px;padding:24px 20px;display:grid;gap:8px;align-content:start}
+  .gx-sloth b{font:800 44px/1 Manrope,sans-serif;color:#d6eab8}
+  .gx-sloth strong{font:700 18px Manrope,sans-serif}
+  .gx-sloth p{font-size:14px;line-height:1.55;color:#d8dccf;margin:0}
+  .gx-sloth em{font-size:13px;color:#d6eab8}
+  .gx-modules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .gx-modules article{border:1px solid var(--line);border-radius:14px;padding:22px 20px;background:#fff}
+  .gx-modules h3{font-size:20px;margin:6px 0 12px}
+  .gx-modules ol{margin:0;padding-left:22px;display:grid;gap:8px;font-size:14px;line-height:1.45}
+  .gx-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .gx-pages figure{margin:0}
+  .gx-pages img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 26px #2a352114;background:#fff}
+  .gx-pages figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+  .gx-challenges{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:c}
+  .gx-challenges li{counter-increment:c;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px 18px 58px;position:relative;display:grid;gap:3px}
+  .gx-challenges li::before{content:counter(c,decimal-leading-zero);position:absolute;left:20px;top:18px;font:700 15px Manrope,sans-serif;color:#6b8053}
+  .gx-challenges span{font-size:14px;color:var(--muted)}
+  .gx-editions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+  .gx-edition{border:1px solid var(--line);border-radius:16px;padding:30px 26px;background:#fff;display:flex;flex-direction:column;gap:12px;position:relative}
+  .gx-edition.featured{border:2px solid #2c352a;box-shadow:0 20px 40px #2a35211a}
+  .gx-flag{position:absolute;top:-12px;left:24px;background:#2c352a;color:#d6eab8;font:700 10px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:20px}
+  .gx-edition h3{font-size:22px;margin:0}
+  .gx-price{margin:0}.gx-price strong{font:600 46px/1 Manrope,sans-serif;letter-spacing:-.04em}
+  .gx-for{font-size:14px;color:var(--muted);margin:0}
+  .gx-edition ul{list-style:none;padding:0;margin:8px 0 18px;display:grid;gap:9px;font-size:14px;line-height:1.45}
+  .gx-edition li{padding-left:22px;position:relative}
+  .gx-edition li::before{content:'✓';position:absolute;left:0;color:#6b8053;font-weight:700}
+  .gx-edition .button{margin-top:auto;justify-content:space-between}
+  .gx-edition .ghost-soon{background:transparent;color:var(--ink)}
+  .gx-note{font-size:14px;color:var(--muted);margin-top:22px}
+  .gx-sample{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px;align-items:start}
+  .gx-sample h2{font-size:clamp(32px,3.8vw,52px);line-height:1.05;letter-spacing:-.05em;margin:14px 0 18px}
+  .gx-who{margin:22px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+  .gx-author{display:grid;grid-template-columns:220px 1fr;gap:44px;align-items:center}
+  .gx-author img{width:100%;height:auto;border-radius:14px}
+  .gx-author h2{font-size:clamp(30px,3.4vw,46px);letter-spacing:-.045em;margin:8px 0 14px}
+  .gx-author p{max-width:680px}
+  .ck-form{display:grid;gap:14px;padding:28px;border:1px solid var(--line);border-radius:16px;background:#fff}
+  .ck-form h3{font-size:26px;margin:0}
+  .ck-form p{margin:0;font-size:14px}
+  .ck-form label{display:grid;gap:6px;font-size:14px;font-weight:600}
+  .ck-form input:not([type=checkbox]){font:inherit;font-weight:400;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfaf6}
+  .ck-optional{font-weight:400;color:var(--muted)}
+  .ck-check{display:flex!important;gap:10px!important;align-items:flex-start;font-weight:400!important;font-size:13px!important;line-height:1.5}
+  .ck-check input{margin-top:3px}
+  .ck-hp{position:absolute;left:-9999px}
+  .ck-form .button{justify-self:start}
+  .ck-status{min-height:1.4em;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ck-fine{font-size:12px!important;color:var(--muted)}
+  .ck-fine a{color:inherit}
+  @media(max-width:1100px){.gx-sloth,.gx-modules{grid-template-columns:repeat(2,minmax(0,1fr))}.gx-challenges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:900px){.gx-hero,.gx-sample{grid-template-columns:1fr;gap:36px}.gx-hero{padding-block:50px 36px}.gx-cover{max-width:320px;justify-self:center}.gx-editions{grid-template-columns:1fr}.gx-stats{grid-template-columns:1fr 1fr}.gx-pages{grid-template-columns:1fr 1fr}.gx-author{grid-template-columns:1fr}.gx-author img{max-width:200px}}
+  @media(max-width:600px){.gx-sloth,.gx-modules,.gx-challenges{grid-template-columns:1fr}.gx-compare span{padding:12px 14px;font-size:14px}}
+</style>

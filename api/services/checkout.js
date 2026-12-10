@@ -15,6 +15,7 @@ export function buildSessionParams({ pkg, currency, job, now = Date.now() }) {
   return {
     mode: isSubscription ? 'subscription' : 'payment',
     line_items: [{ price: priceId(currency, pkg.sku), quantity: 1 }],
+    allow_promotion_codes: true, // upgrade credit codes from delivery emails
     automatic_tax: { enabled: env('STRIPE_AUTOMATIC_TAX', '1') === '1' },
     tax_id_collection: { enabled: true },
     billing_address_collection: 'required',

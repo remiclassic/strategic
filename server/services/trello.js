@@ -49,3 +49,9 @@ export async function cardIntakeDone(order) {
   if (env('TRELLO_LIST_READY')) params.idList = env('TRELLO_LIST_READY');
   await call('PUT', `/cards/${order.trelloCardId}`, params);
 }
+
+/** Moves the order's card to the list named by an env var (e.g. TRELLO_LIST_DELIVERED). No-op when unset. */
+export async function moveCard(order, listEnv) {
+  if (!order.trelloCardId || !trelloConfigured() || !env(listEnv)) return;
+  await call('PUT', `/cards/${order.trelloCardId}`, { idList: env(listEnv), dueComplete: listEnv === 'TRELLO_LIST_DELIVERED' ? 'true' : 'false' });
+}

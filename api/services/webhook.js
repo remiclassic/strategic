@@ -1,10 +1,12 @@
 // POST /api/services/webhook  (Stripe, signed with STRIPE_WEBHOOK_SECRET_SERVICES)
 // A separate endpoint from the auto-reply one, with its own secret. Subscribe it to:
 // checkout.session.completed, checkout.session.expired, charge.refunded.
-// Handles only metadata.offer = services; the auto-reply webhook ignores these and this one ignores those.
+// Handles metadata.offer = services (packages) and course (the GAME UX course); the auto-reply webhook ignores
+// these and this one ignores those.
 import { OFFER, env, stripe } from '../../server/services/config.js';
 import { release } from '../../server/services/schedule.js';
 import { handlePaid, handleRefund } from '../../server/services/orders.js';
+import { COURSE_OFFER, handleCoursePaid, handleCourseRefund } from '../../server/services/course.js';
 
 export async function POST(request) {
   const secret = env('STRIPE_WEBHOOK_SECRET_SERVICES');
@@ -22,13 +24,14 @@ export async function POST(request) {
     switch (event.type) {
       case 'checkout.session.completed':
         if (object.metadata?.offer === OFFER && object.payment_status === 'paid') await handlePaid(object);
+        if (object.metadata?.offer === COURSE_OFFER && object.payment_status === 'paid') await handleCoursePaid(object);
         break;
       case 'checkout.session.expired':
         if (object.metadata?.offer === OFFER && object.metadata.hold_id) await release({ holdId: object.metadata.hold_id });
         break;
       case 'charge.refunded':
         // Charges carry no session metadata; the order is found by its payment intent.
-        await handleRefund(object);
+        if (!(await handleCourseRefund(object))) await handleRefund(object);
         break;
     }
   } catch (error) {

@@ -1,0 +1,98 @@
+---
+// The buyer's download page. Stripe redirects here with ?session_id=cs_...; the delivery email links here too.
+// Not indexed and left out of the sitemap. The files themselves are streamed by /api/services/course-download.
+import StudioLayout from '../../layouts/StudioLayout.astro';
+import { storeApi } from '../../utils/store';
+import { course } from '../../data/game-ux-course';
+import '../../styles/boutique.css';
+---
+<StudioLayout title={`Your download: ${course.name} | Strategic Sloth`} description="Download your course files." noindex>
+<section class="b-intro container" data-store-api={storeApi}>
+  <p class="eyebrow">YOUR COURSE</p>
+  <h1 data-dl-title>Thank you. <em>Your files are ready.</em></h1>
+  <p class="lede" data-dl-lede role="status" aria-live="polite">Loading your order…</p>
+</section>
+
+<section class="section container compact">
+  <ul class="dl-list" data-dl-list hidden></ul>
+  <div class="dl-help" data-dl-help hidden>
+    <p><strong>Start with the read-me</strong>, then the masterclass. The same link is in your email, and it works again whenever you need the files.</p>
+    <p>A download fails or a file is missing? Reply to your order email, or <a href="/contact/?topic=game-ux-course">write to me</a>.</p>
+  </div>
+</section>
+</StudioLayout>
+
+<script>
+import { trackEvent } from '../../utils/tracking';
+const api = (document.querySelector<HTMLElement>('[data-store-api]')?.dataset.storeApi ?? '').replace(/\/$/, '');
+const sessionId = new URLSearchParams(location.search).get('session_id') ?? '';
+const title = document.querySelector<HTMLElement>('[data-dl-title]')!;
+const lede = document.querySelector<HTMLElement>('[data-dl-lede]')!;
+const list = document.querySelector<HTMLUListElement>('[data-dl-list]')!;
+const help = document.querySelector<HTMLElement>('[data-dl-help]')!;
+const prices: Record<string, number> = { essential: 49, professional: 99, studio: 399 };
+
+type Order = { status: string; edition: string; editionName: string; email: string; files: { key: string; label: string; name: string }[] };
+
+// One purchase event per order, the first time the buyer lands here after Stripe.
+function trackPurchaseOnce(order: Order) {
+  const key = `course-purchase-${sessionId}`;
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
+  trackEvent('purchase', { transaction_id: sessionId, value: prices[order.edition], currency: 'USD', product: `GAME UX ${order.editionName}`, product_id: `game-ux-${order.edition}` });
+}
+
+function problem(heading: string, text: string) {
+  title.textContent = heading;
+  lede.textContent = text;
+  const a = document.createElement('a');
+  a.href = '/contact/?topic=game-ux-course'; a.textContent = ' Write to me';
+  lede.append(a, '.');
+}
+
+function show(order: Order) {
+  if (order.status === 'refunded') return problem('This order was refunded.', 'Its downloads are closed. If that is a mistake,');
+  lede.textContent = `${order.editionName} edition, ${order.files.length} files. A copy of this link was sent to ${order.email}.`;
+  for (const f of order.files) {
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    const strong = document.createElement('strong');
+    const small = document.createElement('small');
+    strong.textContent = f.label; small.textContent = f.name;
+    text.append(strong, small);
+    const a = document.createElement('a');
+    a.className = 'button';
+    a.href = `${api}/api/services/course-download?session_id=${encodeURIComponent(sessionId)}&file=${encodeURIComponent(f.key)}`;
+    a.textContent = 'Download';
+    a.setAttribute('download', f.name);
+    a.addEventListener('click', () => trackEvent('file_download', { product_id: `game-ux-${order.edition}`, file: f.key }));
+    li.append(text, a);
+    list.append(li);
+  }
+  list.hidden = false; help.hidden = false;
+  trackPurchaseOnce(order);
+}
+
+(async () => {
+  if (!api || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) return problem('This link is incomplete.', 'Open the link from your order email again. If it still fails,');
+  // Stripe redirects a moment before its confirmation reaches the store, so try a few times.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetch(`${api}/api/services/course-order?session_id=${encodeURIComponent(sessionId)}`, { headers: { Accept: 'application/json' } });
+      if (res.ok) return show(await res.json());
+      if (res.status !== 404) break;
+    } catch { /* retry */ }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  problem('I could not find this order.', 'If you just paid, wait a minute and reload. The link is also in your email. Still stuck?');
+})();
+</script>
+
+<style>
+  .dl-list{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:12px;max-width:760px}
+  .dl-list :global(li){display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 20px;border:1px solid #d5d8cb;border-radius:14px;background:#fff}
+  .dl-list :global(li span){display:grid;gap:3px;min-width:0}
+  .dl-list :global(li small){color:#63675c;font-size:13px;overflow-wrap:anywhere}
+  .dl-list :global(.button){flex:none}
+  .dl-help{max-width:760px;font-size:15px;line-height:1.6}
+  @media(max-width:560px){.dl-list :global(li){flex-direction:column;align-items:stretch}}
+</style>

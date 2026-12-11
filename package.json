@@ -36,6 +36,7 @@
     "@astrojs/sitemap": "^3.2.1",
     "@astrojs/tailwind": "^5.0.0",
     "@tailwindcss/typography": "^0.5.19",
+    "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.10.3",
     "astro": "^4.0.0",
     "playcanvas": "^2.23.0",

@@ -1,7 +1,7 @@
 // GAME UX: Beyond the Screen. Copy and catalog for /game-ux-course/.
 // The course files themselves are not in this repository (it is public); only the free chapter is.
-// Checkout: paste each edition's hosted checkout URL below. While a URL is empty, that edition's
-// button asks for an email instead, so the page never links to a checkout that does not exist.
+// Checkout: the buy buttons post the edition id to /api/services/course-checkout, which holds the Stripe prices
+// (server/services/course.js). On a build without the store API the buttons ask for an email instead.
 
 export const course = {
   name: 'GAME UX: Beyond the Screen',
@@ -13,21 +13,21 @@ export const course = {
   refundDays: 30,
 };
 
-export type Edition = { id: 'essential' | 'professional' | 'studio'; name: string; usd: number; for: string; checkout: string; featured?: boolean; includes: string[] };
+export type Edition = { id: 'essential' | 'professional' | 'studio'; name: string; usd: number; for: string; featured?: boolean; includes: string[] };
 
 export const editions: Edition[] = [
   {
-    id: 'essential', name: 'Essential', usd: 49, checkout: '',
+    id: 'essential', name: 'Essential', usd: 49,
     for: 'The full course, for one reader.',
     includes: ['The illustrated masterclass: 20 chapters, 247 pages (PDF)', 'Student workbook: 53 exercises, final project and rubric', '12 game UX challenge files', 'Worked solutions for all 12 challenges', 'Glossary and reading list'],
   },
   {
-    id: 'professional', name: 'Professional', usd: 99, checkout: '', featured: true,
+    id: 'professional', name: 'Professional', usd: 99, featured: true,
     for: 'The course plus the tools to use it at work.',
     includes: ['Everything in Essential', 'UX Audit Toolkit: process, heuristics scorecard, 142 checks, report templates', 'Audit spreadsheet with calculated priority scoring', '34 printable SLOTH Framework worksheets', 'Player Flow Library: 24 reusable flows with their unhappy paths', 'Every library flow as an image for your own docs'],
   },
   {
-    id: 'studio', name: 'Studio', usd: 399, checkout: '',
+    id: 'studio', name: 'Studio', usd: 399,
     for: 'Professional for a team of up to 10.',
     includes: ['Everything in Professional', 'Team license for 10 people in one organization', 'Use in internal training and onboarding', 'Invoice or purchase order on request'],
   },

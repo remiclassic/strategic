@@ -33,6 +33,13 @@ export const editions: Edition[] = [
   },
 ];
 
+// The same course as a monthly membership in the Skool community (Premium tier). Free tier: community and 6 short courses.
+export const skool = {
+  url: 'https://www.skool.com/strategic-sloth-game-ux-lab-3685',
+  usdMonthly: 29,
+  includes: ['All 20 chapters as illustrated lessons, read in the browser', 'Every PDF: masterclass, workbook, challenges and solutions', 'UX Audit Toolkit, audit spreadsheet and SLOTH worksheets', 'Player Flow Library, with every flow as an image', 'The community: Teardown Tuesday, Q&A and feedback from Rémi'],
+};
+
 export const compare: [string, string][] = [
   ['How to make a button', 'Why the button needs to exist'],
   ['How to design a menu', 'How to organize player decisions'],

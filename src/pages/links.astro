@@ -1,0 +1,94 @@
+---
+// Link-in-bio page for Instagram and other social profiles.
+// Bio link: https://strategicsloth.com/links/?utm_source=instagram&utm_medium=bio
+// UTMs are kept by the site tracking (utils/tracking.ts) and every button sends a cta_click with its own location.
+import StudioLayout from '../layouts/StudioLayout.astro';
+import { packageHref } from '../utils/store';
+
+type Link = { href: string; title: string; note: string; track: string; tag?: string; external?: boolean };
+
+const featured: Link[] = [
+  { href: '/free-tools/', title: '16 free game UI tools', note: 'Sprite sheets, nine-slice, button states, contrast. No account.', track: 'links_free_tools', tag: 'Free' },
+  { href: '/game-ux-course/#sample', title: 'Read Chapter 1 of GAME UX, free', note: 'The SLOTH method, walked through one real inventory problem.', track: 'links_course_chapter', tag: 'Free' },
+  { href: '/ux-checklist/', title: 'Game UX launch checklist', note: '50 checks to run before you ship.', track: 'links_checklist', tag: 'Free' },
+];
+
+const forStudios: Link[] = [
+  { href: packageHref('screen-review'), title: 'Get one screen reviewed, US$490', note: 'On video, in 2 business days. Fixed price.', track: 'links_screen_review', tag: 'Start here' },
+  { href: '/packages/', title: 'Game UX audits and design packages', note: 'FTUE Audit, full UI & UX Audit, redesigns. Read a full sample first.', track: 'links_packages' },
+  { href: '/game-ux-course/', title: 'GAME UX: Beyond the Screen', note: '20 chapters, 53 exercises, 12 challenges.', track: 'links_course' },
+];
+
+const more: Link[] = [
+  { href: 'https://slothjam.com/', title: 'Play Sloth Jam', note: 'Our free family party game. No ads, no loot boxes.', track: 'links_sloth_jam', external: true },
+  { href: '/focusrail/', title: 'Focusrail for Unreal Engine', note: 'Controller focus that behaves, for UMG.', track: 'links_focusrail' },
+  { href: '/remi-couture/', title: 'About Rémi', note: 'Club Penguin artist, then 20 years of game UI/UX.', track: 'links_about' },
+];
+
+const groups = [
+  { label: 'Free, start here', items: featured },
+  { label: 'For studios and devs', items: forStudios },
+  { label: 'More from the studio', items: more },
+];
+---
+<StudioLayout product noindex title="Rémi Couture, Game UI/UX Designer | Links | Strategic Sloth" description="Free game UI tools, a free game UX chapter, fixed-price game UX audits and everything else from Strategic Sloth.">
+  <Fragment slot="header" />
+  <div class="lk">
+    <header class="lk-head">
+      <img src="/studio-images/remi-founder-photo.jpg" alt="Rémi Couture" width="112" height="112" />
+      <h1>Rémi Couture</h1>
+      <p class="lk-role">Game UI/UX designer · founder of Strategic Sloth</p>
+      <p class="lk-bio">I drew characters for Club Penguin, then spent 20 years designing game UI, from MechWarrior 5 to Dauntless. Now I teach game UX and fix game interfaces.</p>
+    </header>
+
+    {groups.map((g) => (
+      <section class="lk-group" aria-label={g.label}>
+        <h2>{g.label}</h2>
+        <ul>
+          {g.items.map((l) => (
+            <li>
+              <a href={l.href} data-track="cta_click" data-track-location={l.track} {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                <span class="lk-text"><strong>{l.title}</strong><span>{l.note}</span></span>
+                {l.tag ? <em>{l.tag}</em> : <b aria-hidden="true">{l.external ? '↗' : '→'}</b>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <footer class="lk-foot">
+      <a href="/" data-track="cta_click" data-track-location="links_home">strategicsloth.com</a>
+      <span aria-hidden="true">·</span>
+      <a href="/contact/" data-track="cta_click" data-track-location="links_contact">Contact</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://www.instagram.com/thestrategicsloth/" target="_blank" rel="noopener">Instagram</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://www.linkedin.com/in/remicouture/" target="_blank" rel="noopener">LinkedIn</a>
+    </footer>
+  </div>
+  <Fragment slot="footer" />
+</StudioLayout>
+
+<style>
+  .lk { max-width: 560px; margin: 0 auto; padding: 40px 20px 56px; }
+  .lk-head { text-align: center; margin-bottom: 28px; }
+  .lk-head img { display: block; margin: 0 auto; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 2px #647652; }
+  .lk-head h1 { font-size: 28px; line-height: 1.15; margin: 14px 0 4px; }
+  .lk-role { font-weight: 600; color: #647652; margin: 0 0 10px; }
+  .lk-bio { color: var(--muted, #5b5b55); font-size: 15px; line-height: 1.5; margin: 0 auto; max-width: 440px; }
+  .lk-group { margin-top: 22px; }
+  .lk-group h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #5b5b55); margin: 0 0 8px 4px; }
+  .lk-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .lk-group a { display: flex; align-items: center; gap: 14px; padding: 15px 18px; min-height: 64px; background: #fff; border: 1px solid var(--line, #e2e0d6); border-radius: 14px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  .lk-group a:hover { border-color: #647652; transform: translateY(-1px); }
+  .lk-group a:focus-visible { outline: 3px solid #647652; outline-offset: 2px; }
+  .lk-text { flex: 1; display: grid; gap: 3px; }
+  .lk-text strong { font-size: 16px; line-height: 1.3; }
+  .lk-text span { font-size: 13.5px; line-height: 1.4; color: var(--muted, #5b5b55); }
+  .lk-group em { font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: #e7ecdf; color: #3f4f31; }
+  .lk-group b { font-size: 18px; color: #647652; }
+  .lk-foot { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 14px; color: var(--muted, #5b5b55); }
+  .lk-foot a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .lk-group a { transition: none; } .lk-group a:hover { transform: none; } }
+</style>

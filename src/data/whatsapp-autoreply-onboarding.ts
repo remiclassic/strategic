@@ -33,6 +33,7 @@ export type OnboardingCopy = {
     number: Field; callInstead: string; channels?: Field; channelOptions?: string[]; facebook?: Field;
   };
   sms?: { title: string; intro: string; number: Field; text: Field };
+  voice?: { title: string; intro: string; number: Field; forwardTo: Field };
   answers: {
     intro: string; prices: Field; included: Field; howToBook: Field; payment: Field; paymentOptions: string[];
     cancellation: Field; location: Field; other: Field; customTitle: string; question: string; answer: string;
@@ -99,6 +100,12 @@ const es: OnboardingCopy = {
     unavailable: 'La conexión directa todavía no está activa. Déjenos su número y lo conectamos con usted en una llamada corta.',
     number: { label: 'Número de WhatsApp del negocio', hint: 'Con código de país' },
     callInstead: 'Lo conecto en una llamada corta con ustedes',
+  },
+  voice: {
+    title: 'Contestador telefónico',
+    intro: 'El asistente contesta sus llamadas con la información que usted aprobó, toma solicitudes de reserva y le manda por correo un resumen de cada llamada. Le damos un número nuevo, o usted desvía su número actual hacia él cuando no puede contestar.',
+    number: { label: 'Número donde sus clientes llaman hoy', hint: 'Con código de país, por ejemplo +52 984 000 0000' },
+    forwardTo: { label: 'Celular para transferir llamadas', hint: 'Opcional. Si alguien necesita a una persona, el asistente le pasa la llamada a este número. Si nadie contesta, toma un mensaje.' },
   },
   answers: {
     intro: 'El asistente solo usa lo que escriba aquí. Escriba como le hablaría a un cliente.',
@@ -197,6 +204,12 @@ const en: OnboardingCopy = {
     unavailable: 'Direct connection is not switched on yet. Leave your number and we will connect it with you on a short call.',
     number: { label: 'Business WhatsApp number', hint: 'With country code' },
     callInstead: 'I’ll connect it on a short call',
+  },
+  voice: {
+    title: 'Phone answering',
+    intro: 'The assistant answers your calls with the information you approved, takes booking requests and emails you a summary of every call. We give you a new number, or you forward your current number to it when you cannot pick up.',
+    number: { label: 'Number your customers call today', hint: 'With country code, for example +52 984 000 0000' },
+    forwardTo: { label: 'Cell phone for transfers', hint: 'Optional. When a caller needs a person, the assistant transfers the call here. If nobody answers, it takes a message.' },
   },
   answers: {
     intro: 'The assistant only uses what you write here. Write it the way you would tell a customer.',
@@ -304,6 +317,12 @@ const fr: OnboardingCopy = {
     number: { label: 'Numéro où vos clients appellent', hint: 'Par exemple +1 514 000 0000' },
     text: { label: 'Texto envoyé après un appel manqué', hint: 'Facultatif. Sinon, on utilise un message court en français.', placeholder: 'Bonjour! Désolé d’avoir manqué votre appel. Répondez à ce texto avec votre question et on vous revient rapidement.' },
   },
+  voice: {
+    title: 'Réponse au téléphone',
+    intro: 'L’assistant répond à vos appels avec l’information que vous avez approuvée, prend les demandes de rendez-vous et vous envoie par courriel un résumé de chaque appel. On vous fournit un nouveau numéro, ou vous y renvoyez votre numéro actuel quand vous ne pouvez pas répondre.',
+    number: { label: 'Numéro où vos clients appellent aujourd’hui', hint: 'Par exemple +1 514 000 0000' },
+    forwardTo: { label: 'Cellulaire pour transférer les appels', hint: 'Facultatif. Quand quelqu’un a besoin d’une personne, l’assistant vous transfère l’appel. Sans réponse, il prend un message.' },
+  },
   answers: {
     intro: 'L’assistant utilise seulement ce que vous écrivez ici. Écrivez comme vous parleriez à un client.',
     prices: { label: 'Prix', placeholder: 'Coupe homme: 35 $. Coloration à partir de 90 $. Plus taxes.' },
@@ -379,6 +398,11 @@ const enCA: OnboardingCopy = {
     intro: 'We set up a Twilio number in your name, or forward your current number. We sort this out during setup.',
     number: { label: 'Number your customers call', hint: 'For example +1 514 000 0000' },
     text: { label: 'Text sent after a missed call', hint: 'Optional. Customers get French by default, so write it in French.', placeholder: 'Bonjour! Désolé d’avoir manqué votre appel. Répondez à ce texto avec votre question et on vous revient rapidement.' },
+  },
+  voice: {
+    ...en.voice!,
+    intro: 'The assistant answers your calls with the information you approved, in French by default and in English when the caller asks. It takes booking requests and emails you a summary of every call. We give you a new number, or you forward your current number to it when you cannot pick up.',
+    number: { label: 'Number your customers call today', hint: 'For example +1 514 000 0000' },
   },
   answers: {
     ...en.answers,

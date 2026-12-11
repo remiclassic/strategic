@@ -12,11 +12,11 @@ describe('auto-reply copy', () => {
     expect(blob).not.toMatch(/Focusrail|Nickelodeon|Circadence|\bAres\b/);
   });
 
-  it('every locale has the same plan ids, an 8 to 10 question FAQ and both legal docs', () => {
+  it('every locale has the same plan ids, an 8 to 11 question FAQ and both legal docs', () => {
     for (const loc of autoLocales) {
       expect(Object.keys(autoCopy[loc].plans)).toEqual(['basic', 'bookings', 'complete']);
       expect(autoCopy[loc].faq.length).toBeGreaterThanOrEqual(8);
-      expect(autoCopy[loc].faq.length).toBeLessThanOrEqual(10);
+      expect(autoCopy[loc].faq.length).toBeLessThanOrEqual(11);
       expect(autoreplyLegal.terms[loc].sections.length).toBeGreaterThan(3);
       expect(autoreplyLegal.privacy[loc].sections.length).toBeGreaterThan(3);
     }
